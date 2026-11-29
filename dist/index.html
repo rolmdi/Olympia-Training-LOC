@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#003466">
+  <meta name="description" content="Luyện hai phần thi Khởi động và Về đích với ngân hàng câu hỏi Olympia của bạn.">
+  <title>Olympia Luyện Tập</title>
+  <link rel="icon" type="image/png" sizes="128x128" href="./lhp-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css?v=8">
+  <script src="./questions.js?v=7" defer></script>
+  <script src="./chemistry.js?v=7" defer></script>
+  <script src="./sound.js" defer></script>
+  <script src="./app.js?v=9" defer></script>
+</head>
+<body data-mode="home">
+  <header class="site-header">
+    <div class="header-inner">
+      <button class="brand" data-action="home" aria-label="Olympia Luyện Tập, trang chủ">
+        <img class="brand-icon" src="./lhp-logo.png" width="43" height="43" alt="">
+        <span class="brand-wordmark">OLYMPIA<small>LUYỆN TẬP</small></span>
+      </button>
+      <nav class="navigation" aria-label="Phần thi">
+        <button data-action="warmup" data-nav="warmup">Khởi động</button>
+        <button data-action="finish" data-nav="finish">Về đích</button>
+      </nav>
+      <button class="sound-toggle" id="sound-toggle" type="button" aria-label="Âm thanh" aria-pressed="true" title="Tắt âm thanh" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5 6 9H3v6h3l5 4Z"/>
+          <path class="sound-waves" d="M15 9a4.2 4.2 0 0 1 0 6m2.8-9a8.5 8.5 0 0 1 0 12"/>
+          <path class="sound-muted" d="m15 10 5 5m0-5-5 5"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+  <main id="app" class="container"></main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Olympia Luyện Tập</span><span id="bank-count"></span>
+    </div>
+  </footer>
+  <div id="announcement" class="sr-only" role="status"></div>
+  <dialog id="leave-dialog" aria-labelledby="leave-title">
+    <h2 id="leave-title">Rời lượt luyện tập?</h2>
+    <p>Điểm và đáp án của lượt đang chơi sẽ bị mất.</p>
+    <form method="dialog" class="dialog-actions">
+      <button class="button secondary" value="cancel" autofocus>Chơi tiếp</button>
+      <button class="button primary" value="leave">Rời lượt</button>
+    </form>
+  </dialog>
+  <dialog id="report-dialog" aria-labelledby="report-title">
+    <h2 id="report-title">Báo cáo</h2>
+    <p id="report-question" class="report-question"></p>
+    <form id="report-form">
+      <label for="report-reason">Lí do báo cáo <span>(bắt buộc)</span></label>
+      <textarea id="report-reason" name="reason" rows="2" maxlength="350" required autofocus></textarea>
+      <label for="report-suggestion">Góp ý <span>(không bắt buộc)</span></label>
+      <textarea id="report-suggestion" name="suggestion" rows="3" maxlength="600"></textarea>
+      <p class="report-error" id="report-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="button secondary" type="button" id="report-close">Hủy</button>
+        <button class="button primary" type="submit" id="report-submit" disabled>Xác nhận</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

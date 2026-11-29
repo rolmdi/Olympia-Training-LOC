@@ -1,0 +1,749 @@
+"use strict";
+
+const app = document.querySelector("#app");
+const announcement = document.querySelector("#announcement");
+const leaveDialog = document.querySelector("#leave-dialog");
+const reportDialog = document.querySelector("#report-dialog");
+const reportForm = document.querySelector("#report-form");
+const byPoints = new Map([10, 20, 30].map(points => [
+  points, (window.QUESTION_BANK ?? []).filter(question => question.p === points && !question.disabled)
+]));
+const questionKey = question => JSON.stringify([question.s, question.y, question.p, question.q]);
+const keysByPoints = new Map([...byPoints].map(([points, questions]) => [
+  points, new Set(questions.map(questionKey))
+]));
+const deckHistory = new Map();
+const cooldownSize = 12;
+let historyStorageAvailable = true;
+const totals = [...byPoints.values()].reduce((sum, items) => sum + items.length, 0);
+const numberFormat = new Intl.NumberFormat("vi-VN");
+const warmupTime = 60000;
+const finishTime = 20000;
+const firstQuestionDelay = 8390;
+const feedbackTime = 5000;
+const readingWordsPerSecond = 6;
+const clockLabels = {
+  waiting: "Hiện câu hỏi sau",
+  reading: "Đọc đề",
+  play: "Còn lại",
+  feedback: "Tự động chuyển sau"
+};
+
+const modes = {
+  warmup: { title: "Khởi động", icon: '<path d="m13 2-8 12h6l-1 8 9-12h-6l1-8Z" />' },
+  finish: { title: "Về đích", icon: '<path d="M5 22V3m0 1c5-5 9 5 14 0v10c-5 5-9-5-14 0" />' }
+};
+const subjectNames = {
+  "SINH HỌC": "Sinh học", "TOÁN HỌC": "Toán học", "NGỮ VĂN": "Ngữ văn",
+  "VẬT LÝ": "Vật lý", "LỊCH SỬ": "Lịch sử", "HOÁ HỌC": "Hoá học",
+  "KHÁC": "Kiến thức chung", "ANH VĂN": "Tiếng Anh", "ĐỊA LÝ": "Địa lý"
+};
+const subjectGroups = new Map([
+  ["TOÁN HỌC", "natural"], ["VẬT LÝ", "natural"], ["HOÁ HỌC", "natural"], ["SINH HỌC", "natural"],
+  ["NGỮ VĂN", "social"], ["LỊCH SỬ", "social"], ["ĐỊA LÝ", "social"], ["ANH VĂN", "social"]
+]);
+const generalWarmupCount = 4;
+const questionSubject = question => question.field ?? subjectNames[question.s] ?? question.s;
+
+const state = {
+  view: "home",
+  mode: "warmup",
+  picks: [20, 20, 20],
+  questions: [],
+  results: [],
+  score: 0,
+  index: 0,
+  deadline: 0,
+  draft: "",
+  duration: 0,
+  ticker: null,
+  endReason: "",
+  pendingNavigation: null
+};
+
+const safe = value => String(value).replace(/[&<>"']/g, char => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+})[char]);
+const totalPackage = () => state.picks.reduce((sum, points) => sum + points, 0);
+const readingTime = question => Math.ceil(question.q.trim().split(/\s+/).length / readingWordsPerSecond) * 1000;
+const icon = mode => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${modes[mode].icon}</svg>`;
+const button = (label, action, style = "primary") => `<button class="button ${style}" type="button" data-action="${action}">${label}</button>`;
+
+function shuffle(items) {
+  const copy = [...items];
+  for (let index = copy.length - 1; index > 0; index--) {
+    const selected = Math.floor(Math.random() * (index + 1));
+    [copy[index], copy[selected]] = [copy[selected], copy[index]];
+  }
+  return copy;
+}
+
+function historyKey(points) {
+  return `olympia-question-deck-v1-${points}`;
+}
+
+function loadQuestionHistory(points) {
+  let history = deckHistory.get(points) ?? { used: [], recent: [] };
+  if (historyStorageAvailable) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(historyKey(points)));
+      if (Array.isArray(saved?.used) && Array.isArray(saved?.recent)) history = saved;
+    } catch {
+      // A browser can disable storage or contain an outdated record.
+    }
+  }
+  const known = keysByPoints.get(points);
+  return {
+    used: [...new Set(history.used.filter(key => known.has(key)))],
+    recent: history.recent.filter(key => known.has(key)).slice(-cooldownSize)
+  };
+}
+
+function questionTiers(points) {
+  const history = loadQuestionHistory(points);
+  const used = new Set(history.used);
+  const recent = new Set(history.recent);
+  const groups = [[], [], [], []];
+  for (const question of byPoints.get(points)) {
+    const key = questionKey(question);
+    const group = (used.has(key) ? 2 : 0) + (recent.has(key) ? 1 : 0);
+    groups[group].push(question);
+  }
+  return groups.map(shuffle);
+}
+
+function orderQuestions(points) {
+  return questionTiers(points).flat();
+}
+
+function warmupQuestions() {
+  const ordered = orderQuestions(10);
+  const subjects = new Map();
+  const fields = new Map();
+  for (const question of ordered) {
+    if (subjectGroups.has(question.s) && !subjects.has(question.s)) {
+      subjects.set(question.s, question);
+    } else if (question.s === "KHÁC" && question.field && fields.size < generalWarmupCount && !fields.has(question.field)) {
+      fields.set(question.field, question);
+    }
+    if (subjects.size === subjectGroups.size && fields.size === generalWarmupCount) break;
+  }
+  if (subjects.size !== subjectGroups.size || fields.size !== generalWarmupCount) return [];
+
+  const opening = shuffle([...subjects.values(), ...fields.values()]);
+  const openingQuestions = new Set(opening);
+  return opening.concat(ordered.filter(question => !openingQuestions.has(question)));
+}
+
+function finishCandidates(points, slots) {
+  const perCategory = new Map();
+  // A category needs at most one candidate per slot, in the original history order.
+  return questionTiers(points).flatMap((questions, tier) => {
+    const candidates = [];
+    // Prefer unseen questions over any gain from avoiding the recent list.
+    const cost = [0, 1, 4, 5][tier];
+    for (const question of questions) {
+      const group = subjectGroups.get(question.s) ?? "general";
+      const calculations = Number(Boolean(question.calculation));
+      const category = `${group}:${calculations}`;
+      const count = perCategory.get(category) ?? 0;
+      if (count >= slots) continue;
+      perCategory.set(category, count + 1);
+      candidates.push({ question, group, calculations, cost });
+    }
+    return candidates;
+  });
+}
+
+function finishQuestions(picks) {
+  const options = new Map([...new Set(picks)].map(points => [
+    points, finishCandidates(points, picks.filter(pick => pick === points).length)
+  ]));
+  const [first, second, third] = picks.map(points => options.get(points));
+  let best = [];
+  let bestCost = Infinity;
+  for (const a of first) {
+    for (const b of second) {
+      if (a === b || a.calculations + b.calculations > 1 || a.cost + b.cost >= bestCost) continue;
+      for (const c of third) {
+        if (c === a || c === b || a.calculations + b.calculations + c.calculations > 1) continue;
+        const cost = a.cost + b.cost + c.cost;
+        if (cost >= bestCost) continue;
+        const groups = new Set([a.group, b.group, c.group]);
+        if (!groups.has("natural") || !groups.has("social")) continue;
+        best = [a.question, b.question, c.question];
+        bestCost = cost;
+        if (cost === 0) return best;
+      }
+    }
+  }
+  return best;
+}
+
+function rememberQuestion(question) {
+  const key = questionKey(question);
+  const points = question.p;
+  const history = loadQuestionHistory(points);
+  if (history.used.length === keysByPoints.get(points).size) history.used = [];
+  if (!history.used.includes(key)) history.used.push(key);
+  history.recent = [...history.recent.filter(previous => previous !== key), key].slice(-cooldownSize);
+  deckHistory.set(points, history);
+  if (historyStorageAvailable) {
+    try {
+      localStorage.setItem(historyKey(points), JSON.stringify(history));
+    } catch {
+      historyStorageAvailable = false;
+    }
+  }
+}
+
+const superscriptDigits = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+
+function normalizeWidth(text) {
+  return text.replace(/(?<=[\p{Nd})])([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/gu, (_, digits) =>
+    "^" + [...digits].map(digit => superscriptDigits.indexOf(digit)).join("")
+  ).normalize("NFKC");
+}
+
+function normalize(text) {
+  return normalizeWidth(text).toLocaleLowerCase("vi-VN")
+    .normalize("NFD")
+    .replace(/o([\u0300\u0301\u0303\u0309\u0323])([ae])/g, "o$2$1")
+    .replace(/u([\u0300\u0301\u0303\u0309\u0323])y/g, "uy$1")
+    .normalize("NFC")
+    .replace(/[’‘]/g, "'")
+    .replace(/[“”«»"]/g, "")
+    .replace(/[‐‑–—−]/g, "-")
+    .replace(/&/g, " và ")
+    .replace(/\b(ctrl|alt|shift)\s*(?:\+\s*|\s+)(?=(?:ctrl|alt|shift|[a-z0-9]))/g, "$1+")
+    .replace(/π/g, "pi")
+    .replace(/(\d),(?=\d)/g, "$1.")
+    .replace(/\s*\^\s*(?=\d)/g, "^")
+    .replace(/(?<=\p{L})\^(?=\d)/gu, "")
+    .replace(/\s+/g, " ").trim()
+    .replace(/[.!?;]+$/, "").trimEnd();
+}
+const unaccent = text => text.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d");
+const matchesText = (entered, expected) =>
+  entered === expected || (entered === unaccent(entered) && entered === unaccent(expected));
+const writtenCounts = new Map([["mot", "1"], ["hai", "2"], ["ba", "3"]]);
+const englishNumberValues = new Map([
+  ["zero", "0"], ["one", "1"], ["two", "2"], ["three", "3"], ["four", "4"],
+  ["five", "5"], ["six", "6"], ["seven", "7"], ["eight", "8"], ["nine", "9"],
+  ["ten", "10"], ["eleven", "11"], ["twelve", "12"], ["thirteen", "13"],
+  ["fourteen", "14"], ["fifteen", "15"], ["sixteen", "16"], ["seventeen", "17"],
+  ["eighteen", "18"], ["nineteen", "19"], ["twenty", "20"]
+]);
+
+function answerItems(text) {
+  return normalizeWidth(text).split(/[,;&\n]+|\s+v[àa]\s+/iu).map(normalize).filter(Boolean);
+}
+
+function countAndItems(text) {
+  const [head = "", ...items] = answerItems(text.replace(/:|\s+(?:gồm|gom|là|la)\s+/giu, ";"));
+  const label = unaccent(head).replace(/\s+(?:nuoc|quoc gia|phan|so)$/, "");
+  return { count: writtenCounts.get(label) ?? label, items };
+}
+
+function matchesList(entered, expected, ordered = false) {
+  if (entered.length !== expected.length || expected.length < 2) return false;
+  if (ordered) return entered.every((item, index) => matchesText(item, expected[index]));
+  const remaining = [...expected];
+  const exactFirst = [...entered].sort((a, b) => Number(a === unaccent(a)) - Number(b === unaccent(b)));
+  return exactFirst.every(item => {
+    const index = remaining.findIndex(part => matchesText(item, part));
+    if (index === -1) return false;
+    remaining.splice(index, 1);
+    return true;
+  });
+}
+
+function matchesAnswer(input, question) {
+  if (question.chemical) return matchesChemicalAnswer(input, question.chemical, question);
+  const entered = normalize(input);
+  const answers = [question.a, ...(question.alias ?? [])];
+  if (/\s\/|\/\s|\/\p{L}{2}/u.test(question.a)) answers.push(...question.a.split("/"));
+  if (/^(?:\d+(?:[.,]\d+)?)(?:\s+(?:số điện|[ckm]m(?:\^?[23]|[²³])?|kwh|km|g|kg|m|s|w|giờ|phút|giây|độ|lần|năm|đồng|quyển|chữ|lít))$/iu.test(question.a)) {
+    answers.push(question.a.split(/\s/)[0]);
+  }
+  if (answers.some(answer => matchesText(entered, normalize(answer)))) return true;
+  if (/^\d+$/.test(entered) && answers.some(answer => englishNumberValues.get(normalize(answer)) === entered)) return true;
+  if (question.countedList) {
+    const actual = countAndItems(input);
+    return answers.some(answer => {
+      const expected = countAndItems(answer);
+      return actual.count === expected.count && matchesList(actual.items, expected.items);
+    });
+  }
+  if (!question.unordered && !question.orderedList) return false;
+  const items = answerItems(input);
+  return answers.some(answer => matchesList(items, answerItems(answer), question.orderedList));
+}
+
+function focusHeading() {
+  app.querySelector("h1")?.focus({ preventScroll: true });
+}
+
+function home() {
+  app.innerHTML = `
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-content">
+        <div class="eyebrow">Sân chơi tri thức</div>
+        <h1 id="hero-title" tabindex="-1">Luyện tập<br><span>Olympia.</span></h1>
+        <p>Luyện phản xạ và kiến thức với hai phần thi Khởi động và Về đích.</p>
+      </div>
+      <figure class="hero-photo">
+        <img src="./vong-nguyet-que-vtv.webp" width="1400" height="933" alt="Vòng nguyệt quế vàng của Đường lên đỉnh Olympia 2026">
+      </figure>
+    </section>
+    <section class="choices" aria-labelledby="choices-title">
+      <h2 id="choices-title">Chọn phần luyện tập</h2>
+      <div class="mode-grid">
+        <article class="mode-card">
+          <div class="mode-top"><span class="mode-icon">${icon("warmup")}</span><h3>Khởi động</h3><span class="tag">60 giây</span></div>
+          <p>Trả lời liên tiếp. Mỗi câu đúng được 10 điểm.</p>
+          ${button("Luyện Khởi động", "warmup")}
+        </article>
+        <article class="mode-card finish">
+          <div class="mode-top"><span class="mode-icon">${icon("finish")}</span><h3>Về đích</h3><span class="tag">3 câu</span></div>
+          <p>Chọn 20 hoặc 30 điểm cho từng câu. Có 20 giây để trả lời.</p>
+          ${button("Luyện Về đích", "finish")}
+        </article>
+      </div>
+    </section>`;
+}
+
+function stageHead(subtitle, showScore = false) {
+  return `<div class="stage-head">
+    <div>
+      <div class="eyebrow">${subtitle}</div>
+      <h1 tabindex="-1">${modes[state.mode].title}</h1>
+    </div>
+    ${showScore ? `<div class="score"><span class="score-label">Điểm</span><strong class="score-number">${state.score}</strong></div>` : ""}
+  </div>`;
+}
+
+function packageControl(points, index) {
+  return `<fieldset><legend>Câu ${index + 1}</legend><div class="radio-options">${[20, 30].map(value => `
+    <label class="radio-option">
+      <input class="sr-only" type="radio" name="pick-${index}" data-pick="${index}" value="${value}" ${value === points ? "checked" : ""} aria-label="${value} điểm">
+      <span aria-hidden="true">${value}</span>
+    </label>`).join("")}</div></fieldset>`;
+}
+
+function setup({ message = "" } = {}) {
+  const warmup = state.mode === "warmup";
+  const enough = warmup ? byPoints.get(10).length > 0 : [20, 30].every(points =>
+    byPoints.get(points).length >= state.picks.filter(pick => pick === points).length);
+  app.innerHTML = `<section class="stage">
+    ${button("Trang chủ", "home", "quiet")}
+    ${stageHead("Luyện tập")}
+    <div class="panel setup-card">
+    ${warmup ? `
+      <h2>60 giây Khởi động</h2>
+      <ul class="instructions">
+        <li>Câu đầu tiên hiện ngay khi bạn bấm bắt đầu.</li>
+        <li>12 câu đầu trải đều 8 môn học và 4 lĩnh vực kiến thức chung.</li>
+        <li>Nhấn Enter để nộp. Nếu ô trả lời trống, Enter sẽ bỏ qua câu.</li>
+        <li>Đúng được 10 điểm. Sai hoặc bỏ qua được 0 điểm.</li>
+      </ul>` : `
+      <h2>Chọn gói câu hỏi</h2>
+      <p>Câu đầu xuất hiện khi nhạc mở đầu kết thúc. Thời gian đọc tính theo ${readingWordsPerSecond} từ/giây. Sau đó bạn có 20 giây để nhập và sửa đáp án.</p>
+      <div class="package">${state.picks.map(packageControl).join("")}</div>
+      <p>Tổng gói <strong class="package-total" id="package-total">${totalPackage()} điểm</strong></p>
+      <p>Mỗi gói có cả KHTN và KHXH, tối đa một câu tính toán.</p>`}
+    ${enough ? button(warmup ? "Bắt đầu" : "Xác nhận gói", "start") : '<p role="alert">Ngân hàng chưa có đủ câu cho lượt này.</p>'}
+    ${message ? `<p role="alert">${safe(message)}</p>` : ""}
+    </div>
+  </section>`;
+}
+
+function roundProgress() {
+  if (state.mode !== "finish") return "";
+  return `<ol class="progress" aria-label="Gói câu hỏi">${state.picks.map((points, index) => {
+    const result = state.results[index];
+    return `<li ${state.index === index ? 'aria-current="step"' : ""} class="${result?.correct ? "correct" : ""}">Câu ${index + 1} · ${points} điểm</li>`;
+  }).join("")}</ol>`;
+}
+
+function resultLabel(result) {
+  if (result.correct) return "Chính xác";
+  if (result.reason === "timeout") return "Hết giờ";
+  if (result.reason === "skip") return "Đã bỏ qua";
+  return "Chưa đúng";
+}
+
+function responsePanel() {
+  const last = state.results.at(-1);
+  const warmup = state.mode === "warmup";
+  if (state.view === "waiting" || state.view === "reading") return "";
+  if (state.view === "feedback") {
+    return `
+      <div class="feedback" data-result="${last.correct ? "correct" : "wrong"}">
+        <h3>${last.correct ? "Đúng" : "Sai"}</h3>
+        <p>Đáp án <strong>${safe(last.question.a)}</strong></p>
+      </div>`;
+  }
+  return `
+    <form class="answer-form ${warmup ? "with-submit" : ""}" id="answer-form" autocomplete="off">
+      <label for="answer">Đáp án của bạn</label>
+      <input id="answer" name="answer" type="text" value="${warmup ? "" : safe(state.draft)}" placeholder="Nhập đáp án…" maxlength="1000" spellcheck="false" autocapitalize="off" enterkeyhint="${warmup ? "send" : "done"}" aria-describedby="answer-hint">
+      ${warmup ? button("Nộp đáp án", "submit-answer") : ""}
+    </form>
+    <div class="round-bottom">
+      <p class="answer-hint" id="answer-hint">${warmup ? "<kbd>Enter</kbd> để nộp hoặc bỏ qua nếu ô trống" : "Bạn có thể sửa đáp án đến khi hết giờ."}</p>
+      ${last && warmup ? `<p class="last-result" data-result="${last.correct ? "correct" : "wrong"}"><strong>Câu trước · ${resultLabel(last)} · +${last.earned} điểm</strong>${last.correct ? "" : `<br>Đáp án ${safe(last.question.a)}`}</p>` : ""}
+    </div>`;
+}
+
+function round({ focus = true } = {}) {
+  const question = state.questions[state.index];
+  const subject = questionSubject(question);
+  const waiting = state.view === "waiting";
+  app.innerHTML = `<section class="stage">
+    ${button("Rời lượt", "home", "quiet")}
+    ${stageHead("Đang luyện tập", true)}
+    ${roundProgress()}
+    <div class="panel question-panel" data-phase="${state.view}">
+      <div class="timer-track" aria-hidden="true"><div class="timer-fill"></div></div>
+      <div class="question-top">
+        <div class="question-markers">
+          <span class="tag">${state.mode === "warmup" ? `Câu ${state.index + 1}` : `${question.p} điểm`}</span>
+          ${waiting ? "" : `<span>${safe(subject)}</span>`}
+        </div>
+        <div class="clock" id="clock">
+          <span class="clock-label">${clockLabels[state.view]}</span>
+          <span class="clock-value" id="clock-value" role="timer"></span>
+        </div>
+      </div>
+      <h2 class="question-text" id="current-question" tabindex="-1">${waiting ? "Chuẩn bị vào câu hỏi" : safe(question.q)}</h2>
+      ${responsePanel()}
+    </div>
+  </section>`;
+  if (focus && !leaveDialog.open) {
+    const target = state.view === "play" ? "#answer" : "#current-question";
+    app.querySelector(target).focus({ preventScroll: true });
+  }
+  updateClock();
+}
+
+function reviewItem(result, index) {
+  const { question, input, correct, earned } = result;
+  return `<div class="review-item"><details>
+    <summary><span class="result-pill ${correct ? "correct" : ""}">+${earned}</span> ${index + 1}. ${safe(question.q)}</summary>
+    <div class="review-details">
+      <p><strong>${resultLabel(result)}</strong> · ${safe(questionSubject(question))} · ${safe(question.y)}</p>
+      ${input ? `<p>Bạn trả lời <strong>${safe(input)}</strong></p>` : ""}
+      <p>Đáp án <strong>${safe(question.a)}</strong></p>
+      ${question.e ? `<p>${safe(question.e)}</p>` : ""}
+    </div>
+  </details>
+  <button class="report-flag" type="button" data-action="report" data-report-index="${index}" title="Báo cáo câu ${index + 1}" aria-label="Báo cáo câu ${index + 1}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3a1 1 0 0 1 1 1v1c4.8-3.4 7.2 3 13.2-.2V16c-6 3.2-8.4-3.2-13.2.2V21a1 1 0 1 1-2 0V4a1 1 0 0 1 1-1Z"/></svg>
+  </button></div>`;
+}
+
+function summary() {
+  const correct = state.results.filter(result => result.correct).length;
+  const wrong = state.results.filter(result => result.reason === "answer" && !result.correct).length;
+  const skipped = state.results.length - correct - wrong;
+  app.innerHTML = `<section class="stage">
+    ${button("Trang chủ", "home", "quiet")}
+    ${stageHead("Kết quả luyện tập")}
+    <div class="panel result-panel">
+      <div class="result-score">${state.score}<small>điểm</small></div>
+      <p class="result-stats">${state.endReason ? `${state.endReason} · ` : ""}${correct} đúng · ${wrong} sai · ${skipped} bỏ qua hoặc hết giờ</p>
+      <div class="result-actions">
+        ${button("Luyện lại", state.mode)}
+        ${button(`Luyện ${state.mode === "warmup" ? "Về đích" : "Khởi động"}`, state.mode === "warmup" ? "finish" : "warmup", "secondary")}
+      </div>
+    </div>
+    ${state.results.length ? `<section class="review"><h2>Xem lại đáp án</h2><p id="report-notice" class="report-notice" role="status" hidden></p>${state.results.map(reviewItem).join("")}</section>` : ""}
+  </section>`;
+}
+
+function render({ focus = true } = {}) {
+  document.body.dataset.mode = state.view === "home" ? "home" : state.mode;
+  document.querySelectorAll("[data-nav]").forEach(nav => {
+    if (state.view !== "home" && nav.dataset.nav === state.mode) nav.setAttribute("aria-current", "page");
+    else nav.removeAttribute("aria-current");
+  });
+  const views = { home, setup, waiting: round, reading: round, play: round, feedback: round, summary };
+  views[state.view]({ focus });
+  if (focus && ["home", "setup", "summary"].includes(state.view)) focusHeading();
+}
+
+function clearTimer() {
+  clearInterval(state.ticker);
+  state.ticker = null;
+}
+
+function finishRound(reason = "", cue) {
+  clearTimer();
+  if (state.mode === "warmup") {
+    gameSound.stop();
+    if (cue) gameSound.playResult("warmup", cue);
+  }
+  state.view = "summary";
+  state.endReason = reason;
+  render();
+}
+
+function updateClock() {
+  const remaining = Math.max(0, state.deadline - performance.now());
+  const clockValue = app.querySelector("#clock-value");
+  const seconds = `${Math.ceil(remaining / 1000)}s`;
+  if (clockValue.textContent !== seconds) clockValue.textContent = seconds;
+  app.querySelector("#clock").toggleAttribute("data-urgent", state.view === "play" && remaining <= 5000);
+  app.querySelector(".timer-fill").style.transform = `scaleX(${Math.min(1, remaining / state.duration)})`;
+  return remaining;
+}
+
+function startPhase(view, duration) {
+  clearTimer();
+  state.view = view;
+  state.duration = duration;
+  state.deadline = performance.now() + duration;
+  render();
+  state.ticker = setInterval(advanceClock, 80);
+}
+
+function revealQuestion() {
+  const question = state.questions[state.index];
+  rememberQuestion(question);
+  gameSound.stopTrack();
+  gameSound.play("reveal");
+  startPhase("reading", readingTime(question));
+}
+
+function advanceClock() {
+  if (updateClock() > 0) return;
+  switch (state.view) {
+    case "waiting":
+      revealQuestion();
+      break;
+    case "reading":
+      state.draft = "";
+      startPhase("play", finishTime);
+      gameSound.startFinishAnswer(state.deadline, finishTime);
+      break;
+    case "play": {
+      if (state.mode === "warmup") finishRound("Hết 60 giây", "timeout");
+      else {
+        const input = state.draft.trim();
+        recordResult(input, input ? "answer" : "timeout");
+      }
+      break;
+    }
+    case "feedback":
+      state.index++;
+      if (state.index === state.questions.length) finishRound();
+      else revealQuestion();
+      break;
+  }
+}
+
+function startRound() {
+  const warmup = state.mode === "warmup";
+  const questions = warmup ? warmupQuestions() : finishQuestions(state.picks);
+  if (questions.length === 0) {
+    setup({ message: "Ngân hàng chưa có đủ câu phù hợp với thể lệ của lượt này." });
+    return;
+  }
+  state.score = 0;
+  state.results = [];
+  state.index = 0;
+  state.questions = questions;
+  if (warmup) {
+    rememberQuestion(state.questions[0]);
+    startPhase("play", warmupTime);
+    gameSound.startWarmup(state.deadline, warmupTime);
+  } else {
+    startPhase("waiting", firstQuestionDelay);
+    gameSound.startFinishIntro(state.deadline, firstQuestionDelay, (duration, deadline) => {
+      state.duration = duration;
+      state.deadline = deadline;
+    });
+  }
+}
+
+function submitWarmup(answer) {
+  if (state.view !== "play" || state.mode !== "warmup") return;
+  if (performance.now() >= state.deadline) {
+    advanceClock();
+    return;
+  }
+  const input = answer.trim();
+  recordResult(input, input ? "answer" : "skip");
+}
+
+function recordResult(input, reason) {
+  const question = state.questions[state.index];
+  const correct = reason === "answer" && matchesAnswer(input, question);
+  const earned = correct ? question.p : 0;
+  const result = { input, question, correct, earned, reason };
+  state.results.push(result);
+  state.score += earned;
+  announcement.textContent = `${resultLabel(result)}. ${earned} điểm. Tổng ${state.score} điểm.`;
+  if (state.mode === "finish") {
+    gameSound.stopTrack();
+    gameSound.playResult("finish", correct ? "correct" : "wrong");
+    startPhase("feedback", feedbackTime);
+    return;
+  }
+  const cue = reason === "skip" ? "skip" : correct ? "correct" : "wrong";
+  state.index++;
+  if (state.index === state.questions.length) finishRound("Đã hết câu hỏi", cue);
+  else {
+    gameSound.playResult("warmup", cue);
+    rememberQuestion(state.questions[state.index]);
+    render();
+  }
+}
+
+function navigate(destination) {
+  clearTimer();
+  gameSound.stop();
+  state.view = destination === "home" ? "home" : "setup";
+  if (destination !== "home") {
+    state.mode = destination;
+    gameSound.prepare(destination);
+  }
+  announcement.textContent = "";
+  render();
+  window.scrollTo(0, 0);
+}
+
+function requestNavigation(destination) {
+  if (state.view in clockLabels) {
+    if (destination === state.mode) return;
+    state.pendingNavigation = destination;
+    leaveDialog.returnValue = "";
+    leaveDialog.showModal();
+    return;
+  }
+  navigate(destination);
+}
+
+leaveDialog.addEventListener("close", () => {
+  if (leaveDialog.returnValue === "leave") navigate(state.pendingNavigation);
+  else if (state.view === "play") app.querySelector("#answer").focus({ preventScroll: true });
+  state.pendingNavigation = null;
+});
+
+app.addEventListener("keydown", event => {
+  if (event.target.id !== "answer" || event.key !== "Enter" || event.isComposing || event.keyCode === 229) return;
+  event.preventDefault();
+  if (!event.repeat) submitWarmup(event.target.value);
+});
+
+app.addEventListener("submit", event => {
+  if (event.target.id !== "answer-form") return;
+  event.preventDefault();
+  submitWarmup(event.target.elements.answer.value);
+});
+
+app.addEventListener("input", event => {
+  if (event.target.id === "answer" && state.view === "play" && state.mode === "finish" && performance.now() < state.deadline) {
+    state.draft = event.target.value;
+  }
+});
+
+app.addEventListener("change", event => {
+  const { pick } = event.target.dataset;
+  if (pick === undefined) return;
+  state.picks[Number(pick)] = Number(event.target.value);
+  app.querySelector("#package-total").textContent = `${totalPackage()} điểm`;
+});
+
+document.addEventListener("click", event => {
+  const target = event.target.closest("button[data-action]");
+  if (!target) return;
+  const { action } = target.dataset;
+  if (action === "report" && state.view === "summary") openReport(Number(target.dataset.reportIndex));
+  if (["home", "warmup", "finish"].includes(action)) requestNavigation(action);
+  if (action === "start" && state.view === "setup") startRound();
+  if (action === "submit-answer" && state.view === "play") {
+    const answer = app.querySelector("#answer");
+    const input = answer.value.trim();
+    if (input) submitWarmup(input);
+    else answer.focus();
+  }
+});
+
+let pendingReport = null;
+let savingReport = false;
+const reasonInput = document.querySelector("#report-reason");
+const suggestionInput = document.querySelector("#report-suggestion");
+const confirmReport = document.querySelector("#report-submit");
+const closeReport = document.querySelector("#report-close");
+const reportError = document.querySelector("#report-error");
+
+function openReport(index) {
+  const result = state.results[index];
+  if (!result) return;
+  pendingReport = { result, id: crypto.randomUUID() };
+  reportForm.reset();
+  confirmReport.disabled = true;
+  reportError.hidden = true;
+  document.querySelector("#report-question").textContent = result.question.q;
+  reportDialog.showModal();
+}
+
+function setReportSaving(saving) {
+  savingReport = saving;
+  reasonInput.disabled = saving;
+  suggestionInput.disabled = saving;
+  closeReport.disabled = saving;
+  confirmReport.disabled = saving || !reasonInput.value.trim();
+  confirmReport.textContent = saving ? "Đang gửi…" : "Xác nhận";
+}
+
+reportForm.addEventListener("input", () => {
+  confirmReport.disabled = savingReport || !reasonInput.value.trim();
+});
+closeReport.addEventListener("click", () => reportDialog.close());
+reportDialog.addEventListener("cancel", event => {
+  if (savingReport) event.preventDefault();
+});
+reportForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const reason = reasonInput.value.trim();
+  if (!pendingReport || savingReport || !reason) return;
+  const { id, result } = pendingReport;
+  setReportSaving(true);
+  reportError.hidden = true;
+  try {
+    const response = await fetch("/api/reports", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id,
+        questionIndex: window.QUESTION_BANK.indexOf(result.question),
+        question: result.question.q,
+        playerAnswer: result.input,
+        awardedPoints: result.earned,
+        reason,
+        suggestion: suggestionInput.value.trim()
+      }),
+      signal: AbortSignal.timeout(12000)
+    });
+    const receipt = await response.json();
+    if (!response.ok || receipt.saved !== true) throw new Error("Report not saved");
+    const notice = app.querySelector("#report-notice");
+    notice.textContent = receipt.sheetSynced
+      ? "Đã lưu báo cáo vào Google Sheets. Cảm ơn bạn đã góp ý!"
+      : "Đã nhận báo cáo. Cảm ơn bạn đã góp ý!";
+    notice.hidden = false;
+    pendingReport = null;
+    reportDialog.close();
+  } catch {
+    reportError.textContent = "Chưa xác nhận được báo cáo. Bạn có thể thử gửi lại.";
+    reportError.hidden = false;
+  } finally {
+    setReportSaving(false);
+  }
+});
+
+document.querySelector("#bank-count").textContent = `${numberFormat.format(totals)} câu từ ngân hàng của bạn`;
+render({ focus: false });
