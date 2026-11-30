@@ -13,6 +13,10 @@ const keysByPoints = new Map([...byPoints].map(([points, questions]) => [
   points, new Set(questions.map(questionKey))
 ]));
 const deckHistory = new Map();
+const savedStorageKey = "olympia-saved-questions-v1";
+const questionsById = new Map((window.QUESTION_BANK ?? []).filter(q => q.questionId).map(q => [q.questionId, q]));
+const savedQuestions = readSavedQuestions();
+const practiceTime = 60000;
 const cooldownSize = 12;
 let historyStorageAvailable = true;
 const totals = [...byPoints.values()].reduce((sum, items) => sum + items.length, 0);
@@ -59,7 +63,9 @@ const state = {
   duration: 0,
   ticker: null,
   endReason: "",
-  pendingNavigation: null
+  pendingNavigation: null,
+  savedFilter: "all",
+  practice: null
 };
 
 const safe = value => String(value).replace(/[&<>"']/g, char => ({
@@ -285,6 +291,142 @@ function focusHeading() {
   app.querySelector("h1")?.focus({ preventScroll: true });
 }
 
+function readSavedQuestions() {
+  try {
+    const entries = JSON.parse(localStorage.getItem(savedStorageKey));
+    return new Map(Array.isArray(entries)
+      ? entries.filter(entry => Array.isArray(entry) && questionsById.has(entry[0]) && typeof entry[1] === "boolean")
+      : []);
+  } catch {
+    return new Map();
+  }
+}
+
+function writeSavedQuestion(id, wrong) {
+  const next = new Map(savedQuestions);
+  if (wrong === null) next.delete(id);
+  else next.set(id, wrong);
+  try {
+    localStorage.setItem(savedStorageKey, JSON.stringify([...next]));
+  } catch {
+    announcement.textContent = "Trình duyệt chưa cho phép cập nhật danh sách câu hỏi đã lưu.";
+    return false;
+  }
+  if (wrong === null) savedQuestions.delete(id);
+  else savedQuestions.set(id, wrong);
+  return true;
+}
+
+const bookmarkIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+
+function savedButton(question, index) {
+  const saved = savedQuestions.has(question.questionId);
+  const label = saved ? "Bỏ lưu" : "Lưu câu";
+  return `<button class="bookmark" type="button" data-action="save-question" data-result-index="${index}" aria-pressed="${saved}" title="${label} ${index + 1}" aria-label="Lưu câu ${index + 1}">${bookmarkIcon}</button>`;
+}
+
+function savedWrongQuestions() {
+  return [...savedQuestions].filter(([id, wrong]) => wrong && !questionsById.get(id).disabled)
+    .map(([id]) => questionsById.get(id));
+}
+
+function savedLibrary() {
+  const wrongCount = [...savedQuestions.values()].filter(Boolean).length;
+  const wrongView = state.savedFilter === "wrong";
+  const entries = [...savedQuestions].reverse().filter(([, wrong]) => !wrongView || wrong);
+  const filter = (label, value, count) => `<button class="button secondary" type="button" data-action="saved-filter"
+    data-filter="${value}" aria-pressed="${state.savedFilter === value}">${label} · ${numberFormat.format(count)}</button>`;
+  app.innerHTML = `<section class="stage">
+    ${button("Trang chủ", "home", "quiet")}
+    <div class="stage-head"><h1 tabindex="-1">Câu hỏi đã lưu</h1></div>
+    <div class="saved-tools">
+      <div class="result-actions" role="group" aria-label="Lọc câu hỏi đã lưu">
+        ${filter("Tất cả", "all", savedQuestions.size)}
+        ${filter("Đã sai", "wrong", wrongCount)}
+      </div>
+      ${wrongView && savedWrongQuestions().length ? `<details class="practice-options">
+        <summary class="button primary">Ôn tập</summary>
+        <div class="result-actions">${button("Ôn tập tự do", "practice-free", "secondary")}${button("Ôn tập 60 giây", "practice-timed", "secondary")}</div>
+      </details>` : ""}
+    </div>
+    <div class="review saved-list">
+      ${entries.length ? entries.map(([id, wrong]) => {
+        const question = questionsById.get(id);
+        const match = id.match(/\] - \[([^\]]+)\] - \[[^\]]+\]$/);
+        return `<div class="review-item"><details>
+          <summary>${safe(question.q)}</summary>
+          <div class="review-details">
+            <p>${safe(questionSubject(question))} · ${match ? `Trận ${safe(match[1])} · ` : ""}${safe(question.y)}${wrong ? " · Đã sai" : ""}</p>
+            <p>Đáp án <strong>${safe(question.a)}</strong></p>
+            <p>${question.e ? safe(question.e) : "Chưa có giải thích."}</p>
+          </div>
+        </details><button class="bookmark" type="button" data-action="remove-saved" data-saved-id="${safe(id)}"
+          title="Bỏ lưu" aria-label="Bỏ lưu câu hỏi" aria-pressed="true">${bookmarkIcon}</button></div>`;
+      }).join("") : `<p class="panel">${wrongView ? "Bạn chưa lưu câu nào từng trả lời sai." : "Bạn có thể lưu câu hỏi khi xem lại đáp án sau mỗi lượt."}</p>`}
+    </div>
+  </section>`;
+}
+
+function startPractice(timed) {
+  const questions = shuffle(savedWrongQuestions());
+  if (!questions.length) return;
+  state.practice = { questions, index: 0, correct: 0, answered: 0, result: null, timed };
+  if (timed) startPhase("practice", practiceTime);
+  else {
+    state.view = "practice";
+    render();
+  }
+  window.scrollTo(0, 0);
+}
+
+function practiceRound({ focus = true } = {}) {
+  const practice = state.practice;
+  const question = practice.questions[practice.index];
+  const result = practice.result;
+  app.innerHTML = `<section class="stage">
+    ${button("Rời lượt ôn", "saved", "quiet")}
+    <div class="stage-head"><h1 tabindex="-1">Ôn câu sai</h1></div>
+    <div class="panel question-panel">
+      ${practice.timed ? '<div class="timer-track" aria-hidden="true"><div class="timer-fill"></div></div>' : ""}
+      <div class="question-top">
+        <div class="question-markers"><span class="tag">Câu ${practice.index + 1}/${practice.questions.length}</span><span>${safe(questionSubject(question))}</span></div>
+        ${practice.timed ? '<div class="clock" id="clock"><span class="clock-label">Còn lại</span><span class="clock-value" id="clock-value" role="timer"></span></div>' : ""}
+      </div>
+      <h2 class="question-text">${safe(question.q)}</h2>
+      ${result ? `<div class="practice-feedback">
+        <div class="feedback" data-result="${result.correct ? "correct" : "wrong"}">
+          <h3>${resultLabel(result)}</h3>
+          <p>Đáp án <strong>${safe(question.a)}</strong></p>
+          ${question.e ? `<p>${safe(question.e)}</p>` : ""}
+        </div>
+        ${button(practice.index + 1 === practice.questions.length ? "Xem kết quả" : "Câu tiếp theo", "practice-next")}
+      </div>` : `<form class="answer-form with-submit" id="practice-form" autocomplete="off">
+        <label for="practice-answer">Đáp án của bạn</label>
+        <input id="practice-answer" name="answer" type="text" placeholder="Nhập đáp án…" maxlength="1000" enterkeyhint="send">
+        <button class="button primary" type="submit">Nộp đáp án</button>
+      </form><p class="answer-hint">Nhấn Enter để nộp, hoặc để trống để bỏ qua.</p>`}
+    </div>
+  </section>`;
+  if (practice.timed) updateClock();
+  if (focus && !leaveDialog.open) app.querySelector(result ? '[data-action="practice-next"]' : "#practice-answer").focus({ preventScroll: true });
+}
+
+function practiceSummary() {
+  const { correct, answered, questions } = state.practice;
+  app.innerHTML = `<section class="stage">
+    ${button("Về câu hỏi đã lưu", "saved", "quiet")}
+    <div class="stage-head"><h1 tabindex="-1">${state.endReason}</h1></div>
+    <div class="panel"><p>Đúng ${correct} câu · Đã trả lời ${answered}/${questions.length} câu</p></div>
+  </section>`;
+}
+
+function finishPractice(reason) {
+  clearTimer();
+  state.endReason = reason;
+  state.view = "practiceSummary";
+  render();
+}
+
 function home() {
   app.innerHTML = `
     <section class="hero" aria-labelledby="hero-title">
@@ -311,6 +453,7 @@ function home() {
           ${button("Luyện Về đích", "finish")}
         </article>
       </div>
+      <div class="saved-entry">${button(`${bookmarkIcon} Câu hỏi đã lưu · ${numberFormat.format(savedQuestions.size)}`, "saved", "secondary")}</div>
     </section>`;
 }
 
@@ -430,7 +573,7 @@ function round({ focus = true } = {}) {
 
 function reviewItem(result, index) {
   const { question, input, correct, earned } = result;
-  return `<div class="review-item"><details>
+  return `<div class="review-item with-report"><details>
     <summary><span class="result-pill ${correct ? "correct" : ""}">+${earned}</span> ${index + 1}. ${safe(question.q)}</summary>
     <div class="review-details">
       <p><strong>${resultLabel(result)}</strong> · ${safe(questionSubject(question))} · ${safe(question.y)}</p>
@@ -439,9 +582,11 @@ function reviewItem(result, index) {
       ${question.e ? `<p>${safe(question.e)}</p>` : ""}
     </div>
   </details>
+  <div class="review-tools">
+  ${question.questionId ? savedButton(question, index) : ""}
   <button class="report-flag" type="button" data-action="report" data-report-index="${index}" title="Báo cáo câu ${index + 1}" aria-label="Báo cáo câu ${index + 1}">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3a1 1 0 0 1 1 1v1c4.8-3.4 7.2 3 13.2-.2V16c-6 3.2-8.4-3.2-13.2.2V21a1 1 0 1 1-2 0V4a1 1 0 0 1 1-1Z"/></svg>
-  </button></div>`;
+  </button></div></div>`;
 }
 
 function summary() {
@@ -464,14 +609,15 @@ function summary() {
 }
 
 function render({ focus = true } = {}) {
-  document.body.dataset.mode = state.view === "home" ? "home" : state.mode;
+  const libraryView = ["saved", "practice", "practiceSummary"].includes(state.view);
+  document.body.dataset.mode = libraryView || state.view === "home" ? "home" : state.mode;
   document.querySelectorAll("[data-nav]").forEach(nav => {
-    if (state.view !== "home" && nav.dataset.nav === state.mode) nav.setAttribute("aria-current", "page");
+    if (!libraryView && state.view !== "home" && nav.dataset.nav === state.mode) nav.setAttribute("aria-current", "page");
     else nav.removeAttribute("aria-current");
   });
-  const views = { home, setup, waiting: round, reading: round, play: round, feedback: round, summary };
+  const views = { home, setup, waiting: round, reading: round, play: round, feedback: round, summary, saved: savedLibrary, practice: practiceRound, practiceSummary };
   views[state.view]({ focus });
-  if (focus && ["home", "setup", "summary"].includes(state.view)) focusHeading();
+  if (focus && ["home", "setup", "summary", "saved", "practiceSummary"].includes(state.view)) focusHeading();
 }
 
 function clearTimer() {
@@ -495,7 +641,7 @@ function updateClock() {
   const clockValue = app.querySelector("#clock-value");
   const seconds = `${Math.ceil(remaining / 1000)}s`;
   if (clockValue.textContent !== seconds) clockValue.textContent = seconds;
-  app.querySelector("#clock").toggleAttribute("data-urgent", state.view === "play" && remaining <= 5000);
+  app.querySelector("#clock").toggleAttribute("data-urgent", ["play", "practice"].includes(state.view) && remaining <= 5000);
   app.querySelector(".timer-fill").style.transform = `scaleX(${Math.min(1, remaining / state.duration)})`;
   return remaining;
 }
@@ -520,6 +666,9 @@ function revealQuestion() {
 function advanceClock() {
   if (updateClock() > 0) return;
   switch (state.view) {
+    case "practice":
+      finishPractice("Hết 60 giây ôn tập");
+      break;
     case "waiting":
       revealQuestion();
       break;
@@ -584,6 +733,9 @@ function recordResult(input, reason) {
   const earned = correct ? question.p : 0;
   const result = { input, question, correct, earned, reason };
   state.results.push(result);
+  if (!correct && reason === "answer" && savedQuestions.get(question.questionId) === false) {
+    writeSavedQuestion(question.questionId, true);
+  }
   state.score += earned;
   announcement.textContent = `${resultLabel(result)}. ${earned} điểm. Tổng ${state.score} điểm.`;
   if (state.mode === "finish") {
@@ -605,8 +757,9 @@ function recordResult(input, reason) {
 function navigate(destination) {
   clearTimer();
   gameSound.stop();
-  state.view = destination === "home" ? "home" : "setup";
-  if (destination !== "home") {
+  state.practice = null;
+  state.view = ["home", "saved"].includes(destination) ? destination : "setup";
+  if (state.view === "setup") {
     state.mode = destination;
     gameSound.prepare(destination);
   }
@@ -616,8 +769,8 @@ function navigate(destination) {
 }
 
 function requestNavigation(destination) {
-  if (state.view in clockLabels) {
-    if (destination === state.mode) return;
+  if (state.view in clockLabels || state.view === "practice") {
+    if (state.view !== "practice" && destination === state.mode) return;
     state.pendingNavigation = destination;
     leaveDialog.returnValue = "";
     leaveDialog.showModal();
@@ -629,6 +782,7 @@ function requestNavigation(destination) {
 leaveDialog.addEventListener("close", () => {
   if (leaveDialog.returnValue === "leave") navigate(state.pendingNavigation);
   else if (state.view === "play") app.querySelector("#answer").focus({ preventScroll: true });
+  else if (state.view === "practice") app.querySelector("#practice-answer, [data-action='practice-next']")?.focus({ preventScroll: true });
   state.pendingNavigation = null;
 });
 
@@ -639,6 +793,23 @@ app.addEventListener("keydown", event => {
 });
 
 app.addEventListener("submit", event => {
+  if (event.target.id === "practice-form" && state.view === "practice") {
+    event.preventDefault();
+    const practice = state.practice;
+    if (practice.result) return;
+    if (practice.timed && performance.now() >= state.deadline) {
+      advanceClock();
+      return;
+    }
+    const input = event.target.elements.answer.value.trim();
+    const correct = Boolean(input) && matchesAnswer(input, practice.questions[practice.index]);
+    practice.result = { correct, reason: input ? "answer" : "skip" };
+    if (input) practice.answered++;
+    if (correct) practice.correct++;
+    announcement.textContent = resultLabel(practice.result);
+    render();
+    return;
+  }
   if (event.target.id !== "answer-form") return;
   event.preventDefault();
   submitWarmup(event.target.elements.answer.value);
@@ -662,7 +833,41 @@ document.addEventListener("click", event => {
   if (!target) return;
   const { action } = target.dataset;
   if (action === "report" && state.view === "summary") openReport(Number(target.dataset.reportIndex));
-  if (["home", "warmup", "finish"].includes(action)) requestNavigation(action);
+  if (action === "save-question" && state.view === "summary") {
+    const index = Number(target.dataset.resultIndex);
+    const result = state.results[index];
+    const id = result?.question.questionId;
+    if (!id) return;
+    const saved = savedQuestions.has(id);
+    if (writeSavedQuestion(id, saved ? null : result.reason === "answer" && !result.correct)) {
+      target.setAttribute("aria-pressed", String(!saved));
+      target.title = `${saved ? "Lưu câu" : "Bỏ lưu"} ${index + 1}`;
+      announcement.textContent = saved ? "Đã bỏ lưu câu hỏi." : "Đã lưu câu hỏi.";
+    }
+  }
+  if (state.view === "saved") {
+    if (action === "saved-filter") {
+      state.savedFilter = target.dataset.filter;
+      render({ focus: false });
+      app.querySelector('[data-action="saved-filter"][aria-pressed="true"]').focus({ preventScroll: true });
+    }
+    if (action === "remove-saved" && writeSavedQuestion(target.dataset.savedId, null)) {
+      render();
+      announcement.textContent = "Đã bỏ lưu câu hỏi.";
+    }
+    if (action === "practice-free" || action === "practice-timed") startPractice(action === "practice-timed");
+  }
+  if (action === "practice-next" && state.view === "practice" && state.practice.result) {
+    const practice = state.practice;
+    if (practice.timed && performance.now() >= state.deadline) advanceClock();
+    else if (practice.index + 1 === practice.questions.length) finishPractice("Đã hoàn thành lượt ôn");
+    else {
+      practice.index++;
+      practice.result = null;
+      render();
+    }
+  }
+  if (["home", "warmup", "finish", "saved"].includes(action)) requestNavigation(action);
   if (action === "start" && state.view === "setup") startRound();
   if (action === "submit-answer" && state.view === "play") {
     const answer = app.querySelector("#answer");

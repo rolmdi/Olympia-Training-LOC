@@ -136,7 +136,20 @@ main { flex: 1; padding-block: 34px 45px; }
 .review-item { position: relative; }
 .review details { background: #fff; border: 1px solid var(--line); border-radius: 10px; margin-top: 8px; }
 .review summary { padding: .9rem 3.55rem .9rem 1rem; cursor: pointer; font-weight: 600; line-height: 1.5; }
-.report-flag { position: absolute; top: 3px; right: 5px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: #bd2841; }
+.review-tools, .saved-list .bookmark { position: absolute; top: 3px; right: 5px; }
+.review-tools { display: flex; }
+.review .with-report summary { padding-right: 6.25rem; }
+.report-flag, .bookmark { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: #bd2841; }
+.bookmark { color: var(--accent); }
+.bookmark svg { fill: none; }
+.bookmark[aria-pressed="true"] svg { fill: currentColor; }
+.bookmark:hover, .saved-tools [aria-pressed="true"] { background: var(--accent-bg); border-color: var(--accent); }
+.saved-entry { margin-top: 16px; }
+.saved-tools { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.practice-options summary { cursor: pointer; }
+.practice-options summary::-webkit-details-marker { display: none; }
+.practice-options .result-actions { margin-top: 8px; }
+.practice-feedback { display: grid; gap: 12px; justify-items: start; }
 .report-flag:hover { background: #fff0f2; }
 .report-notice { color: var(--green); font-weight: 600; font-size: .9rem; }
 .review summary::marker { color: var(--accent); }
