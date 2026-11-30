@@ -149,6 +149,16 @@ main { flex: 1; padding-block: 34px 45px; }
 .practice-options summary { cursor: pointer; }
 .practice-options summary::-webkit-details-marker { display: none; }
 .practice-options .result-actions { margin-top: 8px; }
+.saved-statistics { margin-bottom: 16px; }
+.saved-statistics summary { cursor: pointer; font-weight: 800; line-height: 1.5; }
+.statistics-bars { list-style: none; display: grid; gap: 12px; padding: 0; margin: 16px 0 0; }
+.statistics-bars li { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(52px, 1.5fr) auto; align-items: center; gap: 10px; overflow-wrap: anywhere; }
+.statistics-bars meter { width: 100%; height: 14px; appearance: none; }
+.statistics-bars meter::-webkit-meter-bar { background: #eaf1f9; border: 0; border-radius: 4px; }
+.statistics-bars meter::-webkit-meter-optimum-value { background: var(--accent); border-radius: 4px; }
+.statistics-bars meter::-moz-meter-bar { background: var(--accent); border-radius: 4px; }
+.statistics-bars strong { min-width: 5ch; text-align: right; white-space: nowrap; }
+#practice-hint { margin-top: 12px; line-height: 1.5; }
 .practice-feedback { display: grid; gap: 12px; justify-items: start; }
 .report-flag:hover { background: #fff0f2; }
 .report-notice { color: var(--green); font-weight: 600; font-size: .9rem; }

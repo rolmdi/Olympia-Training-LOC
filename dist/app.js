@@ -330,6 +330,26 @@ function savedWrongQuestions() {
     .map(([id]) => questionsById.get(id));
 }
 
+function savedStatistics(entries) {
+  const totals = new Map();
+  for (const [id] of entries) {
+    const subject = questionSubject(questionsById.get(id));
+    totals.set(subject, (totals.get(subject) ?? 0) + 1);
+  }
+  const rows = [...totals].sort(([a, x], [b, y]) => y - x || a.localeCompare(b, "vi"));
+  const max = rows[0][1];
+  return `<details class="panel saved-statistics">
+    <summary>Thống kê theo môn và lĩnh vực</summary>
+    <ul class="statistics-bars">
+      ${rows.map(([subject, count]) => `<li>
+        <span>${safe(subject)}</span>
+        <meter min="0" max="${max}" value="${count}" aria-hidden="true"></meter>
+        <strong>${numberFormat.format(count)} câu</strong>
+      </li>`).join("")}
+    </ul>
+  </details>`;
+}
+
 function savedLibrary() {
   const wrongCount = [...savedQuestions.values()].filter(Boolean).length;
   const wrongView = state.savedFilter === "wrong";
@@ -349,6 +369,7 @@ function savedLibrary() {
         <div class="result-actions">${button("Ôn tập tự do", "practice-free", "secondary")}${button("Ôn tập 60 giây", "practice-timed", "secondary")}</div>
       </details>` : ""}
     </div>
+    ${entries.length ? savedStatistics(entries) : ""}
     <div class="review saved-list">
       ${entries.length ? entries.map(([id, wrong]) => {
         const question = questionsById.get(id);
@@ -371,10 +392,14 @@ function startPractice(timed) {
   const questions = shuffle(savedWrongQuestions());
   if (!questions.length) return;
   state.practice = { questions, index: 0, correct: 0, answered: 0, result: null, timed };
-  if (timed) startPhase("practice", practiceTime);
-  else {
+  gameSound.prepare("warmup");
+  if (timed) {
+    startPhase("practice", practiceTime);
+    gameSound.startWarmup(state.deadline, practiceTime);
+  } else {
     state.view = "practice";
     render();
+    gameSound.startWarmup();
   }
   window.scrollTo(0, 0);
 }
@@ -402,9 +427,9 @@ function practiceRound({ focus = true } = {}) {
         ${button(practice.index + 1 === practice.questions.length ? "Xem kết quả" : "Câu tiếp theo", "practice-next")}
       </div>` : `<form class="answer-form with-submit" id="practice-form" autocomplete="off">
         <label for="practice-answer">Đáp án của bạn</label>
-        <input id="practice-answer" name="answer" type="text" placeholder="Nhập đáp án…" maxlength="1000" enterkeyhint="send">
+        <input id="practice-answer" name="answer" type="text" placeholder="Nhập đáp án…" maxlength="1000" enterkeyhint="send" aria-describedby="practice-hint">
         <button class="button primary" type="submit">Nộp đáp án</button>
-      </form><p class="answer-hint">Nhấn Enter để nộp, hoặc để trống để bỏ qua.</p>`}
+      </form><p class="answer-hint" id="practice-hint">Nhấn Enter để nộp, hoặc để trống để bỏ qua.</p>`}
     </div>
   </section>`;
   if (practice.timed) updateClock();
@@ -420,8 +445,10 @@ function practiceSummary() {
   </section>`;
 }
 
-function finishPractice(reason) {
+function finishPractice(reason, cue) {
   clearTimer();
+  gameSound.stop();
+  if (cue) gameSound.playResult("warmup", cue);
   state.endReason = reason;
   state.view = "practiceSummary";
   render();
@@ -667,7 +694,7 @@ function advanceClock() {
   if (updateClock() > 0) return;
   switch (state.view) {
     case "practice":
-      finishPractice("Hết 60 giây ôn tập");
+      finishPractice("Hết 60 giây ôn tập", "timeout");
       break;
     case "waiting":
       revealQuestion();
@@ -806,6 +833,7 @@ app.addEventListener("submit", event => {
     practice.result = { correct, reason: input ? "answer" : "skip" };
     if (input) practice.answered++;
     if (correct) practice.correct++;
+    if (input) gameSound.playResult("warmup", correct ? "correct" : "wrong");
     announcement.textContent = resultLabel(practice.result);
     render();
     return;

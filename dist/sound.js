@@ -144,14 +144,15 @@ const gameSound = (() => {
         loop: current.loop,
         level: current.loop ? .40 : .76,
         offset: current.loop ? elapsed % buffer.duration : elapsed,
-        duration: (current.deadline - now) / 1000
+        duration: Number.isFinite(current.deadline) ? (current.deadline - now) / 1000 : undefined
       };
     });
   }
 
-  function startWarmup(deadline, duration) {
+  function startWarmup(deadline = Infinity, duration) {
     stop();
-    timing = { name: recordings.warmup.track, started: deadline - duration, deadline, loop: true };
+    const started = duration === undefined ? performance.now() : deadline - duration;
+    timing = { name: recordings.warmup.track, started, deadline, loop: true };
     playTrack();
   }
 
