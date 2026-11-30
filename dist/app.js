@@ -17,7 +17,8 @@ const cooldownSize = 12;
 let historyStorageAvailable = true;
 const totals = [...byPoints.values()].reduce((sum, items) => sum + items.length, 0);
 const numberFormat = new Intl.NumberFormat("vi-VN");
-const warmupTime = 60000;
+const warmupSeconds = 90;
+const warmupTime = warmupSeconds * 1000;
 const finishTime = 20000;
 const firstQuestionDelay = 8390;
 const feedbackTime = 5000;
@@ -300,7 +301,7 @@ function home() {
       <h2 id="choices-title">Chọn phần luyện tập</h2>
       <div class="mode-grid">
         <article class="mode-card">
-          <div class="mode-top"><span class="mode-icon">${icon("warmup")}</span><h3>Khởi động</h3><span class="tag">60 giây</span></div>
+          <div class="mode-top"><span class="mode-icon">${icon("warmup")}</span><h3>Khởi động</h3><span class="tag">${warmupSeconds} giây</span></div>
           <p>Trả lời liên tiếp. Mỗi câu đúng được 10 điểm.</p>
           ${button("Luyện Khởi động", "warmup")}
         </article>
@@ -340,7 +341,7 @@ function setup({ message = "" } = {}) {
     ${stageHead("Luyện tập")}
     <div class="panel setup-card">
     ${warmup ? `
-      <h2>60 giây Khởi động</h2>
+      <h2>${warmupSeconds} giây Khởi động</h2>
       <ul class="instructions">
         <li>Câu đầu tiên hiện ngay khi bạn bấm bắt đầu.</li>
         <li>12 câu đầu trải đều 8 môn học và 4 lĩnh vực kiến thức chung.</li>
@@ -528,7 +529,7 @@ function advanceClock() {
       gameSound.startFinishAnswer(state.deadline, finishTime);
       break;
     case "play": {
-      if (state.mode === "warmup") finishRound("Hết 60 giây", "timeout");
+      if (state.mode === "warmup") finishRound(`Hết ${warmupSeconds} giây`, "timeout");
       else {
         const input = state.draft.trim();
         recordResult(input, input ? "answer" : "timeout");
