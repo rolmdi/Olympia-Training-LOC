@@ -341,11 +341,16 @@ function savedStatistics(entries) {
   return `<details class="panel saved-statistics">
     <summary>Thống kê theo môn và lĩnh vực</summary>
     <ul class="statistics-bars">
-      ${rows.map(([subject, count]) => `<li>
-        <span>${safe(subject)}</span>
-        <meter min="0" max="${max}" value="${count}" aria-hidden="true"></meter>
-        <strong>${numberFormat.format(count)} câu</strong>
-      </li>`).join("")}
+      ${rows.map(([subject, count]) => {
+        const quantity = `${numberFormat.format(count)} câu`;
+        const label = `${safe(subject)} · ${quantity}`;
+        return `<li><button class="stat-row" type="button" data-action="chart-bar" aria-expanded="false" aria-label="${label}">
+          <span class="stat-subject">${safe(subject)}</span>
+          <span class="stat-track" aria-hidden="true"><span class="stat-fill" style="--stat-size:${count / max * 100}%"></span></span>
+          <strong class="stat-count">${quantity}</strong>
+          <span class="stat-popover" aria-hidden="true">${label}</span>
+        </button></li>`;
+      }).join("")}
     </ul>
   </details>`;
 }
@@ -874,6 +879,11 @@ document.addEventListener("click", event => {
     }
   }
   if (state.view === "saved") {
+    if (action === "chart-bar") {
+      const wasExpanded = target.getAttribute("aria-expanded") === "true";
+      app.querySelector('[data-action="chart-bar"][aria-expanded="true"]')?.setAttribute("aria-expanded", "false");
+      target.setAttribute("aria-expanded", String(!wasExpanded));
+    }
     if (action === "saved-filter") {
       state.savedFilter = target.dataset.filter;
       render({ focus: false });

@@ -149,15 +149,48 @@ main { flex: 1; padding-block: 34px 45px; }
 .practice-options summary { cursor: pointer; }
 .practice-options summary::-webkit-details-marker { display: none; }
 .practice-options .result-actions { margin-top: 8px; }
-.saved-statistics { margin-bottom: 16px; }
+.saved-statistics { margin-bottom: 16px; border-color: #bdd3ed; background: linear-gradient(155deg, #fff, #f2f7ff); }
 .saved-statistics summary { cursor: pointer; font-weight: 800; line-height: 1.5; }
-.statistics-bars { list-style: none; display: grid; gap: 12px; padding: 0; margin: 16px 0 0; }
-.statistics-bars li { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(52px, 1.5fr) auto; align-items: center; gap: 10px; overflow-wrap: anywhere; }
-.statistics-bars meter { width: 100%; height: 14px; appearance: none; }
-.statistics-bars meter::-webkit-meter-bar { background: #eaf1f9; border: 0; border-radius: 4px; }
-.statistics-bars meter::-webkit-meter-optimum-value { background: var(--accent); border-radius: 4px; }
-.statistics-bars meter::-moz-meter-bar { background: var(--accent); border-radius: 4px; }
-.statistics-bars strong { min-width: 5ch; text-align: right; white-space: nowrap; }
+.saved-statistics summary::marker { color: var(--accent); }
+.statistics-bars { list-style: none; display: grid; gap: 4px; padding: 0; margin: 14px 0 0; }
+.stat-row {
+  --stat-light: #2778df;
+  --stat-dark: #1c57b1;
+  width: 100%; min-height: 44px; position: relative; display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(52px, 1.7fr) minmax(5ch, auto);
+  align-items: center; gap: 10px; padding: 8px; border: 1px solid transparent;
+  border-radius: 9px; background: transparent; color: var(--text); text-align: start;
+  transition: background .18s ease, border-color .18s ease;
+}
+.statistics-bars li:nth-child(4n+2) .stat-row { --stat-light: #218787; --stat-dark: #166468; }
+.statistics-bars li:nth-child(4n+3) .stat-row { --stat-light: #8868ca; --stat-dark: #6544a5; }
+.statistics-bars li:nth-child(4n) .stat-row { --stat-light: #b97020; --stat-dark: #915112; }
+.stat-subject { font-size: .875rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.stat-track { height: 12px; border-radius: 10px; background: #e4edf8; }
+.stat-fill {
+  display: block; width: var(--stat-size); height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, var(--stat-light), var(--stat-dark));
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.stat-count { justify-self: end; padding: 3px 6px; border-radius: 6px; background: #e8f0fb; color: #284b78; font-size: .8rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stat-popover {
+  position: absolute; inset-inline-end: 8px; bottom: calc(100% - 3px); max-width: calc(100% - 16px);
+  visibility: hidden; opacity: 0; transform: translateY(5px); pointer-events: none;
+  padding: 8px 11px; border-radius: 7px; background: #142d50; color: #fff;
+  font-size: .8rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere;
+  box-shadow: 0 4px 12px #142d5033; transition: opacity .18s ease, transform .18s ease, visibility .18s;
+}
+.stat-row:is(:focus-visible, [aria-expanded="true"]) { z-index: 1; border-color: #bed3ee; background: #fff; }
+.stat-row:is(:focus-visible, [aria-expanded="true"]) .stat-fill { transform: translateY(-2px) scaleY(1.22); box-shadow: 0 4px 8px #27457338; }
+.stat-row:is(:focus-visible, [aria-expanded="true"]) .stat-popover { visibility: visible; opacity: 1; transform: none; }
+@media (hover: hover) {
+  .stat-row:hover { z-index: 2; border-color: #bed3ee; background: #fff; }
+  .stat-row:hover .stat-fill { transform: translateY(-2px) scaleY(1.22); box-shadow: 0 4px 8px #27457338; }
+  .stat-row:hover .stat-popover { visibility: visible; opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stat-row .stat-fill { transform: none !important; }
+}
 #practice-hint { margin-top: 12px; line-height: 1.5; }
 .practice-feedback { display: grid; gap: 12px; justify-items: start; }
 .report-flag:hover { background: #fff0f2; }
