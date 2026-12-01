@@ -231,8 +231,14 @@ function normalize(text) {
     .replace(/[.!?;]+$/, "").trimEnd();
 }
 const unaccent = text => text.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d");
-const matchesText = (entered, expected) =>
-  entered === expected || (entered === unaccent(entered) && entered === unaccent(expected));
+const removeOptionalHyphens = text =>
+  /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+$/u.test(text) ? text.replace(/-/g, "") : text;
+const matchesText = (entered, expected) => {
+  const compactEntered = removeOptionalHyphens(entered);
+  const compactExpected = removeOptionalHyphens(expected);
+  return compactEntered === compactExpected
+    || (compactEntered === unaccent(compactEntered) && compactEntered === unaccent(compactExpected));
+};
 const writtenCounts = new Map([["mot", "1"], ["hai", "2"], ["ba", "3"]]);
 const englishNumberValues = new Map([
   ["zero", "0"], ["one", "1"], ["two", "2"], ["three", "3"], ["four", "4"],
@@ -275,6 +281,7 @@ function matchesAnswer(input, question) {
   }
   if (answers.some(answer => matchesText(entered, normalize(answer)))) return true;
   if (/^\d+$/.test(entered) && answers.some(answer => englishNumberValues.get(normalize(answer)) === entered)) return true;
+  if (unaccent(entered) === "tat ca" && answers.some(answer => /^ca \d+$/u.test(unaccent(normalize(answer))))) return true;
   if (question.countedList) {
     const actual = countAndItems(input);
     return answers.some(answer => {
