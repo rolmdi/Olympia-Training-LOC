@@ -271,15 +271,57 @@ function matchesList(entered, expected, ordered = false) {
   });
 }
 
+const latexSyntax = /^(?:\$\$?[^$]+\$\$?|\\\(.+\\\)|\\\[.+\\\])$|\\(?:[dt]?frac|sqrt|pi|times|cdot|div|left|right)(?![A-Za-z])|\\%|[\^_]\{/su;
+
+function normalizeMathNotation(text) {
+  let value = text.trim()
+    .replace(/^\$\$([^$]+)\$\$$|^\$([^$]+)\$$|^\\\((.+)\\\)$|^\\\[(.+)\\\]$/su,
+      (_, display, inline, parens, brackets) => display ?? inline ?? parens ?? brackets)
+    .replace(/\\(?:left|right)(?=\s*[()])/g, "")
+    .replace(/\\pi(?![A-Za-z])/g, "π")
+    .replace(/\\(?:times|cdot)(?![A-Za-z])|[×·]/g, "*")
+    .replace(/\\div(?![A-Za-z])|÷/g, "/")
+    .replace(/\\%/g, "%")
+    .replace(/−/g, "-")
+    .replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (_, digits) =>
+      "^" + [...digits].map(digit => superscriptDigits.indexOf(digit)).join(""))
+    .replace(/√\s*\(/g, "sqrt(")
+    .replace(/√\s*([a-zπ]|\d+(?:\.\d+)?)(?![\p{L}\p{N}.])/gu, "sqrt($1)")
+    .replace(/(?<![a-z])pi(?![a-z])/gi, "π");
+
+  const fractionTerm = term => {
+    const trimmed = term.trim();
+    return /^-?(?:\d+(?:\.\d+)?|[a-zπ])$/u.test(trimmed) ? trimmed : "(" + trimmed + ")";
+  };
+  let before;
+  do {
+    before = value;
+    value = value.replace(/\\sqrt\s*\{([^{}]+)\}/g, (_, inner) => "sqrt(" + inner + ")")
+      .replace(/\\[dt]?frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}/g,
+        (_, numerator, denominator) => fractionTerm(numerator) + "/" + fractionTerm(denominator))
+      .replace(/([\^_])\{([^{}]+)\}/g, (_, operator, script) =>
+        operator + (/^(?:[a-zA-Zπ]|\d+)$/u.test(script.trim()) ? script.trim() : "(" + script.trim() + ")"));
+  } while (value !== before);
+
+  value = value.trim().replace(/\s*([()+\-*/^_=<>%])\s*/g, "$1").replace(/\bsqrt(?=\()/gi, "sqrt").replace(/\((sqrt\([^()]+\))\)/g, "$1");
+  return /^[a-zA-Zπ0-9()+\-*/^_.=<>%]+$/u.test(value) ? value : null;
+}
+
 function matchesAnswer(input, question) {
   if (question.chemical) return matchesChemicalAnswer(input, question.chemical, question);
   const entered = normalize(input);
   const answers = [question.a, ...(question.alias ?? [])];
-  if (/\s\/|\/\s|\/\p{L}{2}/u.test(question.a)) answers.push(...question.a.split("/"));
+  if (!latexSyntax.test(question.a.trim()) && /\s\/|\/\s|\/\p{L}{2}/u.test(question.a)) answers.push(...question.a.split("/"));
   if (/^(?:\d+(?:[.,]\d+)?)(?:\s+(?:số điện|[ckm]m(?:\^?[23]|[²³])?|kwh|km|g|kg|m|s|w|giờ|phút|giây|độ|lần|năm|đồng|quyển|chữ|lít))$/iu.test(question.a)) {
     answers.push(question.a.split(/\s/)[0]);
   }
-  if (answers.some(answer => matchesText(entered, normalize(answer)))) return true;
+  if (answers.some(answer => {
+    if (!latexSyntax.test(answer.trim())) {
+      return matchesText(entered, normalize(answer));
+    }
+    const expected = normalizeMathNotation(answer);
+    return input.trim() === answer.trim() || (expected !== null && normalizeMathNotation(input) === expected);
+  })) return true;
   if (/^\d+$/.test(entered) && answers.some(answer => englishNumberValues.get(normalize(answer)) === entered)) return true;
   if (unaccent(entered) === "tat ca" && answers.some(answer => /^ca \d+$/u.test(unaccent(normalize(answer))))) return true;
   if (question.countedList) {
