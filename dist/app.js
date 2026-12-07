@@ -247,6 +247,14 @@ const englishNumberValues = new Map([
   ["fourteen", "14"], ["fifteen", "15"], ["sixteen", "16"], ["seventeen", "17"],
   ["eighteen", "18"], ["nineteen", "19"], ["twenty", "20"]
 ]);
+const englishOrdinalValues = new Map([
+  ["first", "1"], ["second", "2"], ["third", "3"], ["fourth", "4"],
+  ["fifth", "5"], ["sixth", "6"], ["seventh", "7"], ["eighth", "8"],
+  ["ninth", "9"], ["tenth", "10"], ["eleventh", "11"], ["twelfth", "12"],
+  ["thirteenth", "13"], ["fourteenth", "14"], ["fifteenth", "15"],
+  ["sixteenth", "16"], ["seventeenth", "17"], ["eighteenth", "18"],
+  ["nineteenth", "19"], ["twentieth", "20"]
+]);
 
 function answerItems(text) {
   return normalizeWidth(text).split(/[,;&\n]+|\s+v[àa]\s+/iu).map(normalize).filter(Boolean);
@@ -323,6 +331,7 @@ function matchesAnswer(input, question) {
     return input.trim() === answer.trim() || (expected !== null && normalizeMathNotation(input) === expected);
   })) return true;
   if (/^\d+$/.test(entered) && answers.some(answer => englishNumberValues.get(normalize(answer)) === entered)) return true;
+  if (/^\d+$/.test(entered) && answers.some(answer => englishOrdinalValues.get(normalize(answer)) === entered)) return true;
   if (unaccent(entered) === "tat ca" && answers.some(answer => /^ca \d+$/u.test(unaccent(normalize(answer))))) return true;
   if (question.countedList) {
     const actual = countAndItems(input);
