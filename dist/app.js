@@ -413,6 +413,12 @@ function savedStatistics(entries) {
   </details>`;
 }
 
+function tutorButton(question) {
+  if (!question.questionId || question.disabled) return "";
+  return `<button class="button secondary tutor-button" type="button" data-action="tutor"
+    data-question-id="${safe(question.questionId)}">Giải thích bằng AI</button>`;
+}
+
 function savedLibrary() {
   const wrongCount = [...savedQuestions.values()].filter(Boolean).length;
   const wrongView = state.savedFilter === "wrong";
@@ -443,6 +449,7 @@ function savedLibrary() {
             <p>${safe(questionSubject(question))} · ${match ? `Trận ${safe(match[1])} · ` : ""}${safe(question.y)}${wrong ? " · Đã sai" : ""}</p>
             <p>Đáp án <strong>${safe(question.a)}</strong></p>
             <p>${question.e ? safe(question.e) : "Chưa có giải thích."}</p>
+            ${wrong ? tutorButton(question) : ""}
           </div>
         </details><button class="bookmark" type="button" data-action="remove-saved" data-saved-id="${safe(id)}"
           title="Bỏ lưu" aria-label="Bỏ lưu câu hỏi" aria-pressed="true">${bookmarkIcon}</button></div>`;
@@ -454,7 +461,7 @@ function savedLibrary() {
 function startPractice(timed) {
   const questions = shuffle(savedWrongQuestions());
   if (!questions.length) return;
-  state.practice = { questions, index: 0, correct: 0, answered: 0, result: null, timed };
+  state.practice = { questions, index: 0, correct: 0, answered: 0, result: null, mistakes: [], timed };
   gameSound.prepare("warmup");
   if (timed) {
     startPhase("practice", practiceTime);
@@ -487,7 +494,10 @@ function practiceRound({ focus = true } = {}) {
           <p>Đáp án <strong>${safe(question.a)}</strong></p>
           ${question.e ? `<p>${safe(question.e)}</p>` : ""}
         </div>
-        ${button(practice.index + 1 === practice.questions.length ? "Xem kết quả" : "Câu tiếp theo", "practice-next")}
+        <div class="result-actions">
+          ${button(practice.index + 1 === practice.questions.length ? "Xem kết quả" : "Câu tiếp theo", "practice-next")}
+          ${!practice.timed && !result.correct && result.reason === "answer" ? tutorButton(question) : ""}
+        </div>
       </div>` : `<form class="answer-form with-submit" id="practice-form" autocomplete="off">
         <label for="practice-answer">Đáp án của bạn</label>
         <input id="practice-answer" name="answer" type="text" placeholder="Nhập đáp án…" maxlength="1000" enterkeyhint="send" aria-describedby="practice-hint">
@@ -500,11 +510,16 @@ function practiceRound({ focus = true } = {}) {
 }
 
 function practiceSummary() {
-  const { correct, answered, questions } = state.practice;
+  const { correct, answered, questions, mistakes } = state.practice;
   app.innerHTML = `<section class="stage">
     ${button("Về câu hỏi đã lưu", "saved", "quiet")}
     <div class="stage-head"><h1 tabindex="-1">${state.endReason}</h1></div>
     <div class="panel"><p>Đúng ${correct} câu · Đã trả lời ${answered}/${questions.length} câu</p></div>
+    ${mistakes.length ? `<section class="review tutor-mistakes"><h2>Câu trả lời sai</h2>
+      ${mistakes.map(question => `<details><summary>${safe(question.q)}</summary>
+        <div class="review-details"><p>Đáp án <strong>${safe(question.a)}</strong></p>${tutorButton(question)}</div>
+      </details>`).join("")}
+    </section>` : ""}
   </section>`;
 }
 
@@ -670,6 +685,7 @@ function reviewItem(result, index) {
       ${input ? `<p>Bạn trả lời <strong>${safe(input)}</strong></p>` : ""}
       <p>Đáp án <strong>${safe(question.a)}</strong></p>
       ${question.e ? `<p>${safe(question.e)}</p>` : ""}
+      ${!correct && result.reason === "answer" ? tutorButton(question) : ""}
     </div>
   </details>
   <div class="review-tools">
@@ -896,6 +912,7 @@ app.addEventListener("submit", event => {
     practice.result = { correct, reason: input ? "answer" : "skip" };
     if (input) practice.answered++;
     if (correct) practice.correct++;
+    else if (input) practice.mistakes.push(practice.questions[practice.index]);
     if (input) gameSound.playResult("warmup", correct ? "correct" : "wrong");
     announcement.textContent = resultLabel(practice.result);
     render();
@@ -923,6 +940,7 @@ document.addEventListener("click", event => {
   const target = event.target.closest("button[data-action]");
   if (!target) return;
   const { action } = target.dataset;
+  if (action === "tutor") openTutor(target.dataset.questionId);
   if (action === "report" && state.view === "summary") openReport(Number(target.dataset.reportIndex));
   if (action === "save-question" && state.view === "summary") {
     const index = Number(target.dataset.resultIndex);
@@ -971,6 +989,97 @@ document.addEventListener("click", event => {
     if (input) submitWarmup(input);
     else answer.focus();
   }
+});
+
+const tutorDialog = document.querySelector("#tutor-dialog");
+const tutorForm = document.querySelector("#tutor-form");
+const tutorInput = document.querySelector("#tutor-follow-up");
+const tutorStatus = document.querySelector("#tutor-status");
+const tutorExplanation = document.querySelector("#tutor-explanation");
+const tutorFollowUpAnswer = document.querySelector("#tutor-follow-up-answer");
+const tutorErrors = {
+  not_configured: "Giải thích bằng Gemini chưa được bật trên website. Bạn có thể xem đáp án và lời giải nguồn ở trên.",
+  limit_reached: "Đã đạt giới hạn gọi AI. Bạn có thể thử lại sau.",
+  question_changed: "Ngân hàng câu hỏi vừa được cập nhật. Hãy tải lại trang rồi thử lại.",
+  no_answer: "AI chưa tạo được lời giải cho câu này."
+};
+let tutorQuestion = null;
+let tutorRequest = null;
+
+function openTutor(questionId) {
+  const question = questionsById.get(questionId);
+  if (!question || question.disabled || tutorDialog.open) return;
+  tutorQuestion = question;
+  document.querySelector("#tutor-question").textContent = question.q;
+  document.querySelector("#tutor-answer").textContent = question.a;
+  const source = document.querySelector("#tutor-source");
+  source.textContent = question.e ? "Giải thích trong ngân hàng đề · " + question.e : "";
+  source.hidden = !question.e;
+  tutorExplanation.hidden = true;
+  tutorFollowUpAnswer.hidden = true;
+  tutorForm.hidden = true;
+  tutorInput.value = "";
+  tutorDialog.showModal();
+  requestTutor("");
+}
+
+async function requestTutor(followUp) {
+  if (!tutorQuestion || tutorRequest) return;
+  const request = new AbortController();
+  tutorRequest = request;
+  tutorStatus.hidden = false;
+  tutorStatus.textContent = followUp ? "AI đang trả lời…" : "AI đang soạn lời giải…";
+  const submit = tutorForm.querySelector('button[type="submit"]');
+  tutorInput.disabled = true;
+  submit.disabled = true;
+  try {
+    const response = await fetch("/api/tutor", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: request.signal,
+      body: JSON.stringify({
+        questionIndex: window.QUESTION_BANK.indexOf(tutorQuestion),
+        questionId: tutorQuestion.questionId,
+        followUp
+      })
+    });
+    const data = await response.json();
+    if (tutorRequest !== request) return;
+    if (!response.ok || typeof data.text !== "string") {
+      tutorStatus.textContent = Object.hasOwn(tutorErrors, data.error)
+        ? tutorErrors[data.error] : "Chưa kết nối được AI. Hãy thử lại sau.";
+      tutorForm.hidden = data.error === "not_configured";
+      return;
+    }
+    const target = followUp ? tutorFollowUpAnswer : tutorExplanation;
+    target.textContent = data.text;
+    target.hidden = false;
+    tutorStatus.hidden = true;
+    tutorForm.hidden = false;
+    if (followUp) tutorInput.value = "";
+  } catch {
+    if (tutorRequest === request) {
+      tutorStatus.textContent = "Chưa kết nối được AI. Hãy thử lại sau.";
+      tutorForm.hidden = false;
+    }
+  } finally {
+    if (tutorRequest === request) {
+      tutorRequest = null;
+      tutorInput.disabled = false;
+      submit.disabled = false;
+    }
+  }
+}
+
+tutorDialog.addEventListener("close", () => {
+  tutorRequest?.abort();
+  tutorRequest = null;
+  tutorQuestion = null;
+});
+tutorForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const followUp = tutorInput.value.trim();
+  if (followUp) requestTutor(followUp);
 });
 
 let pendingReport = null;

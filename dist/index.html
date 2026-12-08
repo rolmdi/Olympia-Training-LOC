@@ -66,5 +66,23 @@
       </div>
     </form>
   </dialog>
+  <dialog id="tutor-dialog" aria-labelledby="tutor-title">
+    <div class="tutor-head">
+      <h2 id="tutor-title">Giải thích bằng AI</h2>
+      <form method="dialog"><button class="button secondary" autofocus>Đóng</button></form>
+    </div>
+    <p id="tutor-question" class="tutor-question"></p>
+    <p><strong>Đáp án chuẩn</strong> <span id="tutor-answer"></span></p>
+    <p id="tutor-source" class="tutor-source" hidden></p>
+    <p id="tutor-status" role="status" hidden></p>
+    <div id="tutor-explanation" class="tutor-response" hidden></div>
+    <form id="tutor-form" hidden>
+      <label for="tutor-follow-up">Hỏi thêm về câu này</label>
+      <textarea id="tutor-follow-up" name="followUp" rows="2" maxlength="500" required aria-describedby="tutor-privacy"></textarea>
+      <p id="tutor-privacy">Nội dung hỏi thêm được gửi tới Gemini. Hãy tránh nhập thông tin cá nhân.</p>
+      <button class="button primary" type="submit">Gửi câu hỏi</button>
+    </form>
+    <div id="tutor-follow-up-answer" class="tutor-response" aria-live="polite" hidden></div>
+  </dialog>
 </body>
 </html>

@@ -38,3 +38,9 @@ Gửi gói ZIP hoặc đường dẫn repository cho người hỗ trợ. Yêu c
 ## Triển khai một bản sao
 
 Build bằng `npm run build` và cấu hình Worker với binding D1 tên `DB`, dùng hai migration trong `drizzle/`. Khi dùng ChatGPT Sites, điền `project_id` của Site bản sao vào `.openai/hosting.json`. Cấu hình webhook Google Sheets và khóa bí mật của bản sao trên nền tảng hosting khi cần gửi báo cáo thật.
+
+## Giải thích câu sai bằng AI
+
+Thiết lập khóa Gemini trong biến môi trường bí mật của Worker hoặc dùng tệp `.env` cục bộ theo [.env.example](.env.example). Để chạy với tệp cục bộ, dùng `node --env-file=.env scripts/dev.mjs`. Áp dụng migration trong `drizzle/` trước khi chạy Worker trên hosting riêng.
+
+Chỉ gọi Gemini khi người chơi mở lời giải hoặc gửi câu hỏi thêm. Lời giải chung được lưu trong SQLite/D1 theo nội dung đề, đáp án và mô hình. Các câu hỏi thêm được gửi đến Gemini và không được lưu trong cơ sở dữ liệu của web. Toàn website thực hiện tối đa 6 lượt gọi/phút và 60 lượt gọi/ngày UTC. Đáp án và lời giải nguồn vẫn hiện khi chưa có khóa hoặc API tạm thời không hoạt động.

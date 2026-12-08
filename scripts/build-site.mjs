@@ -34,8 +34,9 @@ assets["/index.html"].base64 = Buffer.from(publishedHtml).toString("base64");
 
 const sandbox = { window: {} };
 runInNewContext(await readFile("dist/questions.js", "utf8"), sandbox);
-const questionInfo = sandbox.window.QUESTION_BANK.map(({ q, a, p, questionId }) => ({ q, a, p, questionId }));
+const questionInfo = sandbox.window.QUESTION_BANK.map(({ q, a, p, e, questionId }) => ({ q, a, p, e, questionId }));
 const handler = await readFile("worker/index.mjs", "utf8");
+const tutor = await readFile("worker/tutor.mjs", "utf8");
 
 await mkdir("dist/server", { recursive: true });
 await mkdir("dist/.openai", { recursive: true });
@@ -43,6 +44,7 @@ await writeFile("dist/server/index.js", [
   "const assets = new Map(Object.entries(" + JSON.stringify(assets) + "));",
   "const assetAliases = new Map(Object.entries(" + JSON.stringify(assetAliases) + "));",
   "const questionInfo = " + JSON.stringify(questionInfo) + ";",
+  tutor,
   handler
 ].join("\n"));
 await cp(".openai/hosting.json", "dist/.openai/hosting.json");

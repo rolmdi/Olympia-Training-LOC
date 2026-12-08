@@ -257,3 +257,18 @@ dialog p { color: var(--muted); line-height: 1.55; margin-bottom: 19px; }
   .sound-toggle { grid-area: 1 / 2; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+
+.tutor-button { justify-self: start; }
+.tutor-mistakes { margin-top: 20px; }
+#tutor-dialog { width: min(660px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow: auto; }
+.tutor-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.tutor-head h2 { margin: 0; }
+#tutor-dialog p { margin-bottom: 12px; overflow-wrap: anywhere; }
+.tutor-question { font-weight: 700; color: var(--text); }
+.tutor-response { margin-block: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--accent-bg); white-space: pre-wrap; line-height: 1.6; overflow-wrap: anywhere; }
+#tutor-form:not([hidden]) { display: grid; gap: 8px; }
+#tutor-form label { font-weight: 700; }
+#tutor-form textarea { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 10px; resize: vertical; font: inherit; }
+#tutor-form button { justify-self: start; }
+#tutor-form button:disabled { opacity: .55; }
+#tutor-privacy { font-size: .85rem; }

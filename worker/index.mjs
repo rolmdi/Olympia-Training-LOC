@@ -128,6 +128,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/reports") return saveReport(request, env, url);
+    if (url.pathname === "/api/tutor") return answerWithTutor(request, env, url);
     if (!["GET", "HEAD"].includes(request.method)) {
       return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
     }

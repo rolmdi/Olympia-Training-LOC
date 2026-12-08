@@ -43,7 +43,7 @@ createServer(async (incoming, outgoing) => {
       init.duplex = "half";
     }
     const request = new Request(new URL(incoming.url, origin), init);
-    const response = await worker.fetch(request, { DB });
+    const response = await worker.fetch(request, { DB, GEMINI_API_KEY: process.env.GEMINI_API_KEY });
     outgoing.writeHead(response.status, Object.fromEntries(response.headers));
     if (response.body) Readable.fromWeb(response.body).pipe(outgoing);
     else outgoing.end();
