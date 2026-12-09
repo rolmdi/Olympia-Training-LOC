@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#003466">
-  <meta name="description" content="Luyện hai phần thi Khởi động và Về đích với ngân hàng câu hỏi Olympia của bạn.">
-  <title>Olympia Luyện Tập</title>
+  <meta name="theme-color" content="#07264a">
+  <meta name="description" content="Luyện hai phần thi Khởi động và Về đích cùng CLB Olympia THPT Chuyên Lê Hồng Phong TP.HCM — Phiên bản Giáng Sinh.">
+  <title>Olympia Luyện Tập · Chuyên Lê Hồng Phong TP.HCM</title>
   <link rel="icon" type="image/png" sizes="128x128" href="./lhp-logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=8">
+  <link rel="stylesheet" href="./style.css?v=10">
   <script src="./questions.js?v=7" defer></script>
   <script src="./chemistry.js?v=7" defer></script>
   <script src="./sound.js" defer></script>
@@ -18,30 +18,86 @@
   <script src="./daily.js" defer></script>
 </head>
 <body data-mode="home">
+  <canvas id="snow-canvas" class="snow-canvas" aria-hidden="true"></canvas>
   <header class="site-header">
+    <div class="festive-banner">
+      <span>✦ THPT Chuyên Lê Hồng Phong TP.HCM · Est. 1927</span>
+      <span class="festive-sep" aria-hidden="true">❄</span>
+      <span>Chúc Mùa Giáng Sinh An Lành &amp; Chinh Phục Đỉnh Cao</span>
+    </div>
     <div class="header-inner">
       <button class="brand" data-action="home" aria-label="Olympia Luyện Tập, trang chủ">
         <img class="brand-icon" src="./lhp-logo.png" width="43" height="43" alt="">
-        <span class="brand-wordmark">OLYMPIA<small>LUYỆN TẬP</small></span>
+        <span class="brand-wordmark">OLYMPIA<small>CHUYÊN LÊ HỒNG PHONG · NOEL</small></span>
       </button>
       <nav class="navigation" aria-label="Phần thi">
         <button data-action="warmup" data-nav="warmup">Khởi động</button>
         <button data-action="finish" data-nav="finish">Về đích</button>
       </nav>
-      <button class="sound-toggle" id="sound-toggle" type="button" aria-label="Âm thanh" aria-pressed="true" title="Tắt âm thanh" hidden>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M11 5 6 9H3v6h3l5 4Z"/>
-          <path class="sound-waves" d="M15 9a4.2 4.2 0 0 1 0 6m2.8-9a8.5 8.5 0 0 1 0 12"/>
-          <path class="sound-muted" d="m15 10 5 5m0-5-5 5"/>
-        </svg>
-      </button>
+      <div class="header-actions">
+        <button class="snow-toggle" id="snow-toggle" type="button" aria-label="Hiệu ứng tuyết rơi" aria-pressed="true" title="Tắt tuyết rơi">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2v20M4.93 7l14.14 10M19.07 7 4.93 17"/>
+            <path d="m10 4 2 2 2-2M10 20l2-2 2 2M5 9.5l2.5-.5.5-2.5M19 14.5l-2.5.5-.5 2.5M5 14.5l2.5.5.5 2.5M19 9.5l-2.5-.5-.5-2.5"/>
+          </svg>
+        </button>
+        <button class="sound-toggle" id="sound-toggle" type="button" aria-label="Âm thanh" aria-pressed="true" title="Tắt âm thanh" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4Z"/>
+            <path class="sound-waves" d="M15 9a4.2 4.2 0 0 1 0 6m2.8-9a8.5 8.5 0 0 1 0 12"/>
+            <path class="sound-muted" d="m15 10 5 5m0-5-5 5"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="christmas-lights" aria-hidden="true">
+      <span class="light-bulb"></span><span class="light-bulb"></span><span class="light-bulb"></span><span class="light-bulb"></span>
+      <span class="light-bulb"></span><span class="light-bulb"></span><span class="light-bulb"></span><span class="light-bulb"></span>
+      <span class="light-bulb"></span><span class="light-bulb"></span><span class="light-bulb"></span><span class="light-bulb"></span>
     </div>
   </header>
   <main id="app" class="container"></main>
   <main id="daily-panel" class="container" hidden></main>
+  <div class="lhp-skyline" aria-hidden="true">
+    <svg viewBox="0 0 1200 110" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="skylineFill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0a325c" stop-opacity="0.16"/>
+          <stop offset="100%" stop-color="#14533c" stop-opacity="0.28"/>
+        </linearGradient>
+      </defs>
+      <!-- Left Christmas pine trees -->
+      <path d="M60 110 L82 54 L72 54 L90 28 L80 28 L96 8 L112 28 L102 28 L120 54 L110 54 L132 110 Z" fill="#14533c" fill-opacity="0.22"/>
+      <path d="M138 110 L155 68 L147 68 L162 46 L154 46 L168 28 L182 46 L174 46 L189 68 L181 68 L198 110 Z" fill="#14533c" fill-opacity="0.16"/>
+      <!-- LHP TP.HCM French-Indochine arched facade silhouette -->
+      <path d="M240 110 L240 52 L254 44 L455 44 L478 24 L600 8 L722 24 L745 44 L946 44 L960 52 L960 110 Z" fill="url(#skylineFill)"/>
+      <!-- Pediment & roof accent -->
+      <path d="M475 44 L600 12 L725 44 Z" fill="#b42334" fill-opacity="0.14"/>
+      <circle cx="600" cy="28" r="5.5" fill="#f6c453" fill-opacity="0.65"/>
+      <!-- Glowing Christmas star above central gable -->
+      <path d="M600 0 L602.5 5.5 L608 6.2 L603.8 10 L605 15.5 L600 12.6 L595 15.5 L596.2 10 L592 6.2 L597.5 5.5 Z" fill="#f6c453" fill-opacity="0.88"/>
+      <!-- Iconic arched colonnade cutouts -->
+      <g fill="#f3f7fb" fill-opacity="0.82">
+        <path d="M272 110 V70 a15 15 0 0 1 30 0 V110 Z"/>
+        <path d="M324 110 V70 a15 15 0 0 1 30 0 V110 Z"/>
+        <path d="M376 110 V70 a15 15 0 0 1 30 0 V110 Z"/>
+        <path d="M428 110 V70 a15 15 0 0 1 30 0 V110 Z"/>
+        <path d="M510 110 V64 a22 22 0 0 1 44 0 V110 Z"/>
+        <path d="M576 110 V60 a24 24 0 0 1 48 0 V110 Z"/>
+        <path d="M646 110 V64 a22 22 0 0 1 44 0 V110 Z"/>
+        <path d="M742 110 V70 a15 15 0 0 1 30 0 V110 Z"/>
+        <path d="M794 110 V70 a15 15 0 0 1 30 0 V110 Z"/>
+        <path d="M846 110 V70 a15 15 0 0 1 30 0 V110 Z"/>
+        <path d="M898 110 V70 a15 15 0 0 1 30 0 V110 Z"/>
+      </g>
+      <!-- Right Christmas pine trees -->
+      <path d="M1002 110 L1019 68 L1011 68 L1026 46 L1018 46 L1032 28 L1046 46 L1038 46 L1053 68 L1045 68 L1062 110 Z" fill="#14533c" fill-opacity="0.16"/>
+      <path d="M1068 110 L1090 54 L1080 54 L1098 28 L1088 28 L1104 8 L1120 28 L1110 28 L1128 54 L1118 54 L1140 110 Z" fill="#14533c" fill-opacity="0.22"/>
+    </svg>
+  </div>
   <footer class="site-footer">
     <div class="footer-inner">
-      <span>Olympia Luyện Tập</span><span id="bank-count"></span>
+      <span>CLB Olympia · THPT Chuyên Lê Hồng Phong TP.HCM · Giáng Sinh ❄</span><span id="bank-count"></span>
     </div>
   </footer>
   <div id="announcement" class="sr-only" role="status"></div>
@@ -86,5 +142,99 @@
     </form>
     <div id="tutor-follow-up-answer" class="tutor-response" aria-live="polite" hidden></div>
   </dialog>
+  <script>
+    (() => {
+      const canvas = document.getElementById("snow-canvas");
+      const toggle = document.getElementById("snow-toggle");
+      if (!canvas || !toggle) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+      let enabled = true;
+      try {
+        enabled = localStorage.getItem("olympia-snow") !== "off";
+      } catch {}
+      if (reducedMotion) enabled = false;
+
+      let width = 0;
+      let height = 0;
+      let flakes = [];
+      let rafId = 0;
+
+      function createFlakes() {
+        const count = width < 640 ? 28 : 54;
+        flakes = Array.from({ length: count }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: 1.3 + Math.random() * 2.8,
+          vy: 0.45 + Math.random() * 0.95,
+          vx: (Math.random() - 0.5) * 0.35,
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.38 + Math.random() * 0.5
+        }));
+      }
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (!flakes.length) createFlakes();
+      }
+
+      function tick() {
+        rafId = 0;
+        if (!enabled || document.hidden) return;
+        ctx.clearRect(0, 0, width, height);
+        for (const f of flakes) {
+          f.phase += 0.014;
+          f.y += f.vy;
+          f.x += f.vx + Math.sin(f.phase) * 0.35;
+          if (f.y > height + 6) {
+            f.y = -6;
+            f.x = Math.random() * width;
+          }
+          if (f.x > width + 6) f.x = -6;
+          else if (f.x < -6) f.x = width + 6;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+          ctx.shadowColor = "rgba(18, 87, 157, 0.24)";
+          ctx.shadowBlur = 4;
+          ctx.fill();
+        }
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function syncUI() {
+        toggle.setAttribute("aria-pressed", enabled ? "true" : "false");
+        toggle.title = enabled ? "Tắt tuyết rơi" : "Bật tuyết rơi";
+        canvas.hidden = !enabled;
+        if (!enabled) {
+          if (rafId) cancelAnimationFrame(rafId);
+          rafId = 0;
+          ctx.clearRect(0, 0, width, height);
+        } else if (!rafId) {
+          rafId = requestAnimationFrame(tick);
+        }
+      }
+
+      toggle.addEventListener("click", () => {
+        enabled = !enabled;
+        try {
+          localStorage.setItem("olympia-snow", enabled ? "on" : "off");
+        } catch {}
+        syncUI();
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && enabled && !rafId) rafId = requestAnimationFrame(tick);
+      });
+      window.addEventListener("resize", resize);
+      resize();
+      syncUI();
+    })();
+  </script>
 </body>
 </html>
