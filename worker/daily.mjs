@@ -24,8 +24,6 @@ async function dailyQuiz(request, env, url) {
   if (request.method !== "POST") return new Response(null, {status:405, headers:{Allow:"POST"}});
   if (request.headers.get("Origin") !== url.origin) return json({error:"forbidden"},403);
   if (request.headers.get("Content-Type")?.split(";")[0] !== "application/json") return json({error:"invalid"},415);
-  const settings = cloudflareBuild ? dailyAuthSettings(env) : null;
-  if (cloudflareBuild && !settings) return json({error:"auth_disabled"},503);
   const userId = cloudflareBuild ? null : request.headers.get("oai-authenticated-user-id");
   if (!cloudflareBuild && !userId) return json({error:"sign_in"},401);
   if (!cloudflareBuild && !privateDailySets.length) return json({error:"no_questions"},503);
@@ -44,7 +42,7 @@ async function dailyQuiz(request, env, url) {
   try {
     const db = env.DB;
     const session = cloudflareBuild ? await dailySessionPlayer(request, db) : null;
-    if (cloudflareBuild && !session) return json({error:"sign_in", auth:{facebook:settings.facebook}},401);
+    if (cloudflareBuild && !session) return json({error:"sign_in", localAuth:true},401);
     const player = session?.player ?? await dailyPlayer(userId);
     await db.prepare("UPDATE daily_attempts SET status = 'finished' WHERE player = ? AND status = 'active' AND deadline <= ?")
       .bind(player, now).run();
