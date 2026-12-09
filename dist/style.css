@@ -287,3 +287,4 @@ body[data-daily="true"] .site-header { display: none; }
 .daily-standings ol { padding-inline-start: 26px; }
 .daily-standings li { margin-top: 8px; }
 .daily-standings li strong { margin-inline-start: 12px; }
+.daily-logout { margin-top: 12px; }

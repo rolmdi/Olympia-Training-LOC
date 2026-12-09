@@ -11,7 +11,7 @@ const assets = Object.fromEntries(await Promise.all([
   ["app.js", "text/javascript; charset=utf-8"],
   ["questions.js", "text/javascript; charset=utf-8"],
   ["chemistry.js", "text/javascript; charset=utf-8"],
-  ...(!cloudflare ? [["daily.js", "text/javascript; charset=utf-8"]] : []),
+  ["daily.js", "text/javascript; charset=utf-8"],
   ["sound.js", "text/javascript; charset=utf-8"],
   ...["20Seconds", "CorrectAnswer", "CorrectFinish", "FinishTurn", "MainTime", "StartTurn", "WrongAnswer", "WrongFinish"]
     .map(name => [`audio/${name}.mp3`, "audio/mpeg"]),
@@ -30,11 +30,7 @@ for (const [path, asset] of Object.entries(assets)) {
   clientPaths.set(path.slice(1), publishedPath);
 }
 
-let html = Buffer.from(assets["/index.html"].base64, "base64").toString("utf8");
-if (cloudflare) {
-  html = html.replace(/^[ \t]*<script src="\.\/daily\.js" defer><\/script>\n/m, "")
-    .replace(/^[ \t]*<main id="daily-panel"[^>]*><\/main>\n/m, "");
-}
+const html = Buffer.from(assets["/index.html"].base64, "base64").toString("utf8");
 const publishedHtml = html.replace(/(\b(?:href|src)=")\.\/([^"?]+)(?:\?[^"]*)?"/g, (match, prefix, file) =>
   clientPaths.has(file) ? `${prefix}${clientPaths.get(file)}"` : match
 );
@@ -42,6 +38,10 @@ assets["/index.html"].base64 = Buffer.from(publishedHtml).toString("base64");
 
 const handler = await readFile("worker/index.mjs", "utf8");
 const tutor = await readFile("worker/tutor.mjs", "utf8");
+const daily = await readFile("worker/daily.mjs", "utf8");
+const sandbox = { window: {} };
+runInNewContext(await readFile("dist/questions.js", "utf8"), sandbox);
+const bank = sandbox.window.QUESTION_BANK;
 if (cloudflare) {
   const target = "dist/cloudflare";
   await rm(target, { recursive: true, force: true });
@@ -55,20 +55,32 @@ if (cloudflare) {
   }
 
   const runtime = await readFile("worker/cloudflare-assets.mjs", "utf8");
+  const auth = await readFile("worker/daily-auth.mjs", "utf8");
+  const draw = await readFile("worker/daily-draw.mjs", "utf8");
+  const categories = new Map([
+    "TOÁN HỌC", "VẬT LÝ", "HOÁ HỌC", "SINH HỌC", "NGỮ VĂN", "LỊCH SỬ", "ĐỊA LÝ", "ANH VĂN", "Thể thao", "KHÁC"
+  ].map(category => [category, []]));
+  for (const [index, row] of bank.entries()) {
+    if (row.p !== 10 || row.disabled || !row.q?.trim() || !row.a?.trim()) continue;
+    const category = row.s === "KHÁC" && row.field === "Thể thao" ? row.field : row.s;
+    categories.get(category)?.push(index);
+  }
+  if ([...categories.values()].some(pool => !pool.length)) throw new Error("Daily Quiz needs candidates for all ten categories");
   await writeFile(target + "/worker.mjs", [
     "const cloudflareBuild = true;",
     "const questionAssetPath = " + JSON.stringify(clientPaths.get("questions.js")) + ";",
+    "const dailyPools = " + JSON.stringify([...categories.values()]) + ";",
     runtime,
     tutor,
+    auth,
+    draw,
+    daily,
     handler
   ].join("\n"));
   process.exit(0);
 }
 
-const sandbox = { window: {} };
-runInNewContext(await readFile("dist/questions.js", "utf8"), sandbox);
-const questionInfo = sandbox.window.QUESTION_BANK.map(({ q, a, p, e, questionId }) => ({ q, a, p, e, questionId }));
-const daily = await readFile("worker/daily.mjs", "utf8");
+const questionInfo = bank.map(({ q, a, p, e, questionId }) => ({ q, a, p, e, questionId }));
 const dailyBank = JSON.parse(await readFile("worker/daily-bank.json", "utf8").catch(error => {
   if (error.code !== "ENOENT") throw error;
   return "[]";
