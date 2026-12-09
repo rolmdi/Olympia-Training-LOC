@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#07264a">
-  <meta name="description" content="Luyện hai phần thi Khởi động và Về đích cùng CLB Olympia THPT Chuyên Lê Hồng Phong TP.HCM — Phiên bản Giáng Sinh.">
-  <title>Olympia Luyện Tập · Chuyên Lê Hồng Phong TP.HCM</title>
+  <meta name="theme-color" content="#071b33">
+  <meta name="description" content="Luyện hai phần thi Khởi động và Về đích cùng Thời Phong - Le Hong Phong Olympia Club — Phiên bản Giáng sinh.">
+  <title>Thời Phong · LHP Olympia Club</title>
   <link rel="icon" type="image/png" sizes="128x128" href="./lhp-logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=10">
+  <link rel="stylesheet" href="./style.css?v=11">
   <script src="./questions.js?v=7" defer></script>
   <script src="./chemistry.js?v=7" defer></script>
   <script src="./sound.js" defer></script>
@@ -21,14 +21,14 @@
   <canvas id="snow-canvas" class="snow-canvas" aria-hidden="true"></canvas>
   <header class="site-header">
     <div class="festive-banner">
-      <span>✦ THPT Chuyên Lê Hồng Phong TP.HCM · Est. 1927</span>
+      <span>✦ Thời Phong - Le Hong Phong Olympia Club</span>
       <span class="festive-sep" aria-hidden="true">❄</span>
-      <span>Chúc Mùa Giáng Sinh An Lành &amp; Chinh Phục Đỉnh Cao</span>
+      <span>Giáng sinh an lành - Đỉnh núi vinh danh</span>
     </div>
     <div class="header-inner">
-      <button class="brand" data-action="home" aria-label="Olympia Luyện Tập, trang chủ">
+      <button class="brand" data-action="home" aria-label="Thời Phong - LHP Olympia Club, trang chủ">
         <img class="brand-icon" src="./lhp-logo.png" width="43" height="43" alt="">
-        <span class="brand-wordmark">OLYMPIA<small>CHUYÊN LÊ HỒNG PHONG · NOEL</small></span>
+        <span class="brand-wordmark">THỜI PHONG<small>LHP OLYMPIA CLUB</small></span>
       </button>
       <nav class="navigation" aria-label="Phần thi">
         <button data-action="warmup" data-nav="warmup">Khởi động</button>
@@ -59,45 +59,51 @@
   <main id="app" class="container"></main>
   <main id="daily-panel" class="container" hidden></main>
   <div class="lhp-skyline" aria-hidden="true">
-    <svg viewBox="0 0 1200 110" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="0 0 1200 116" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="skylineFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#0a325c" stop-opacity="0.16"/>
-          <stop offset="100%" stop-color="#14533c" stop-opacity="0.28"/>
+          <stop offset="0%" stop-color="#0d3158"/>
+          <stop offset="100%" stop-color="#06162b"/>
+        </linearGradient>
+        <linearGradient id="archGlow" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffe7a3" stop-opacity="0.92"/>
+          <stop offset="100%" stop-color="#f6c453" stop-opacity="0.48"/>
         </linearGradient>
       </defs>
-      <!-- Left Christmas pine trees -->
-      <path d="M60 110 L82 54 L72 54 L90 28 L80 28 L96 8 L112 28 L102 28 L120 54 L110 54 L132 110 Z" fill="#14533c" fill-opacity="0.22"/>
-      <path d="M138 110 L155 68 L147 68 L162 46 L154 46 L168 28 L182 46 L174 46 L189 68 L181 68 L198 110 Z" fill="#14533c" fill-opacity="0.16"/>
-      <!-- LHP TP.HCM French-Indochine arched facade silhouette -->
-      <path d="M240 110 L240 52 L254 44 L455 44 L478 24 L600 8 L722 24 L745 44 L946 44 L960 52 L960 110 Z" fill="url(#skylineFill)"/>
-      <!-- Pediment & roof accent -->
-      <path d="M475 44 L600 12 L725 44 Z" fill="#b42334" fill-opacity="0.14"/>
-      <circle cx="600" cy="28" r="5.5" fill="#f6c453" fill-opacity="0.65"/>
+      <!-- Snow-dusted Christmas pine trees (left) -->
+      <path d="M58 116 L80 58 L70 58 L88 32 L78 32 L94 12 L110 32 L100 32 L118 58 L108 58 L130 116 Z" fill="#124a38"/>
+      <path d="M84 26 L94 12 L104 26 L99 24 L94 27 L89 24 Z" fill="#e8f3ff" fill-opacity="0.85"/>
+      <path d="M138 116 L155 72 L147 72 L162 50 L154 50 L168 32 L182 50 L174 50 L189 72 L181 72 L198 116 Z" fill="#0f3e30"/>
+      <!-- LHP TP.HCM French-Indochine facade silhouette -->
+      <path d="M240 116 L240 56 L254 48 L455 48 L478 28 L600 12 L722 28 L745 48 L946 48 L960 56 L960 116 Z" fill="url(#skylineFill)" stroke="#3e6ea3" stroke-opacity="0.45" stroke-width="1"/>
+      <!-- Crimson & gold pediment roof -->
+      <path d="M475 48 L600 16 L725 48 Z" fill="#8b2030" fill-opacity="0.72"/>
+      <circle cx="600" cy="33" r="6" fill="#ffd984"/>
       <!-- Glowing Christmas star above central gable -->
-      <path d="M600 0 L602.5 5.5 L608 6.2 L603.8 10 L605 15.5 L600 12.6 L595 15.5 L596.2 10 L592 6.2 L597.5 5.5 Z" fill="#f6c453" fill-opacity="0.88"/>
-      <!-- Iconic arched colonnade cutouts -->
-      <g fill="#f3f7fb" fill-opacity="0.82">
-        <path d="M272 110 V70 a15 15 0 0 1 30 0 V110 Z"/>
-        <path d="M324 110 V70 a15 15 0 0 1 30 0 V110 Z"/>
-        <path d="M376 110 V70 a15 15 0 0 1 30 0 V110 Z"/>
-        <path d="M428 110 V70 a15 15 0 0 1 30 0 V110 Z"/>
-        <path d="M510 110 V64 a22 22 0 0 1 44 0 V110 Z"/>
-        <path d="M576 110 V60 a24 24 0 0 1 48 0 V110 Z"/>
-        <path d="M646 110 V64 a22 22 0 0 1 44 0 V110 Z"/>
-        <path d="M742 110 V70 a15 15 0 0 1 30 0 V110 Z"/>
-        <path d="M794 110 V70 a15 15 0 0 1 30 0 V110 Z"/>
-        <path d="M846 110 V70 a15 15 0 0 1 30 0 V110 Z"/>
-        <path d="M898 110 V70 a15 15 0 0 1 30 0 V110 Z"/>
+      <path d="M600 1 L603 7 L609.5 7.8 L604.6 12.2 L606 18.6 L600 15.2 L594 18.6 L595.4 12.2 L590.5 7.8 L597 7 Z" fill="#ffe699"/>
+      <!-- Warm lantern-lit arched colonnade -->
+      <g fill="url(#archGlow)">
+        <path d="M272 116 V74 a15 15 0 0 1 30 0 V116 Z"/>
+        <path d="M324 116 V74 a15 15 0 0 1 30 0 V116 Z"/>
+        <path d="M376 116 V74 a15 15 0 0 1 30 0 V116 Z"/>
+        <path d="M428 116 V74 a15 15 0 0 1 30 0 V116 Z"/>
+        <path d="M510 116 V68 a22 22 0 0 1 44 0 V116 Z"/>
+        <path d="M576 116 V64 a24 24 0 0 1 48 0 V116 Z"/>
+        <path d="M646 116 V68 a22 22 0 0 1 44 0 V116 Z"/>
+        <path d="M742 116 V74 a15 15 0 0 1 30 0 V116 Z"/>
+        <path d="M794 116 V74 a15 15 0 0 1 30 0 V116 Z"/>
+        <path d="M846 116 V74 a15 15 0 0 1 30 0 V116 Z"/>
+        <path d="M898 116 V74 a15 15 0 0 1 30 0 V116 Z"/>
       </g>
-      <!-- Right Christmas pine trees -->
-      <path d="M1002 110 L1019 68 L1011 68 L1026 46 L1018 46 L1032 28 L1046 46 L1038 46 L1053 68 L1045 68 L1062 110 Z" fill="#14533c" fill-opacity="0.16"/>
-      <path d="M1068 110 L1090 54 L1080 54 L1098 28 L1088 28 L1104 8 L1120 28 L1110 28 L1128 54 L1118 54 L1140 110 Z" fill="#14533c" fill-opacity="0.22"/>
+      <!-- Snow-dusted Christmas pine trees (right) -->
+      <path d="M1002 116 L1019 72 L1011 72 L1026 50 L1018 50 L1032 32 L1046 50 L1038 50 L1053 72 L1045 72 L1062 116 Z" fill="#0f3e30"/>
+      <path d="M1070 116 L1092 58 L1082 58 L1100 32 L1090 32 L1106 12 L1122 32 L1112 32 L1130 58 L1120 58 L1142 116 Z" fill="#124a38"/>
+      <path d="M1096 26 L1106 12 L1116 26 L1111 24 L1106 27 L1101 24 Z" fill="#e8f3ff" fill-opacity="0.85"/>
     </svg>
   </div>
   <footer class="site-footer">
     <div class="footer-inner">
-      <span>CLB Olympia · THPT Chuyên Lê Hồng Phong TP.HCM · Giáng Sinh ❄</span><span id="bank-count"></span>
+      <span>Thời Phong · Le Hong Phong Olympia Club · Giáng sinh an lành ❄</span><span id="bank-count"></span>
     </div>
   </footer>
   <div id="announcement" class="sr-only" role="status"></div>
@@ -149,29 +155,55 @@
       if (!canvas || !toggle) return;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
-      const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+
       let enabled = true;
       try {
         enabled = localStorage.getItem("olympia-snow") !== "off";
       } catch {}
-      if (reducedMotion) enabled = false;
 
       let width = 0;
       let height = 0;
       let flakes = [];
       let rafId = 0;
 
-      function createFlakes() {
-        const count = width < 640 ? 28 : 54;
-        flakes = Array.from({ length: count }, () => ({
+      function makeFlake(randomY = true) {
+        const layer = Math.random();
+        const isCrystal = layer > 0.78;
+        return {
           x: Math.random() * width,
-          y: Math.random() * height,
-          r: 1.3 + Math.random() * 2.8,
-          vy: 0.45 + Math.random() * 0.95,
-          vx: (Math.random() - 0.5) * 0.35,
+          y: randomY ? Math.random() * height : -12,
+          r: isCrystal ? 3.8 + Math.random() * 2.8 : 1.4 + layer * 2.6,
+          vy: 0.45 + layer * 1.15,
+          vx: (Math.random() - 0.5) * 0.45,
+          sway: 0.35 + Math.random() * 0.55,
           phase: Math.random() * Math.PI * 2,
-          alpha: 0.38 + Math.random() * 0.5
-        }));
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 0.018,
+          alpha: isCrystal ? 0.68 + Math.random() * 0.25 : 0.45 + layer * 0.45,
+          crystal: isCrystal
+        };
+      }
+
+      function createFlakes() {
+        const count = width < 640 ? 45 : 88;
+        flakes = Array.from({ length: count }, () => makeFlake(true));
+      }
+
+      function drawCrystal(x, y, r, rot, alpha) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.strokeStyle = `rgba(235, 246, 255, ${alpha})`;
+        ctx.lineWidth = 1.15;
+        ctx.lineCap = "round";
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath();
+          ctx.moveTo(-r, 0);
+          ctx.lineTo(r, 0);
+          ctx.stroke();
+          ctx.rotate(Math.PI / 3);
+        }
+        ctx.restore();
       }
 
       function resize() {
@@ -188,22 +220,27 @@
         rafId = 0;
         if (!enabled || document.hidden) return;
         ctx.clearRect(0, 0, width, height);
-        for (const f of flakes) {
-          f.phase += 0.014;
+        for (let i = 0; i < flakes.length; i++) {
+          const f = flakes[i];
+          f.phase += 0.016;
+          f.rot += f.rotSpeed;
           f.y += f.vy;
-          f.x += f.vx + Math.sin(f.phase) * 0.35;
-          if (f.y > height + 6) {
-            f.y = -6;
-            f.x = Math.random() * width;
+          f.x += f.vx + Math.sin(f.phase) * f.sway;
+          if (f.y > height + 12) {
+            flakes[i] = makeFlake(false);
+            continue;
           }
-          if (f.x > width + 6) f.x = -6;
-          else if (f.x < -6) f.x = width + 6;
-          ctx.beginPath();
-          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
-          ctx.shadowColor = "rgba(18, 87, 157, 0.24)";
-          ctx.shadowBlur = 4;
-          ctx.fill();
+          if (f.x > width + 12) f.x = -12;
+          else if (f.x < -12) f.x = width + 12;
+
+          if (f.crystal) {
+            drawCrystal(f.x, f.y, f.r, f.rot, f.alpha);
+          } else {
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+            ctx.fill();
+          }
         }
         rafId = requestAnimationFrame(tick);
       }
