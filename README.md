@@ -65,7 +65,7 @@ Mỗi ngày theo giờ Việt Nam, máy chủ lấy từ ngân hàng Khởi đ�
 
 ### Tạo tài khoản và chơi thử
 
-Người chơi tự chọn tên đăng nhập và mật khẩu. Bảng thành tích dùng tên đăng nhập. Mật khẩu chỉ lưu dưới dạng đã băm. Tài khoản thử nghiệm chưa có chức năng đặt lại mật khẩu.
+Người chơi tự chọn tên đăng nhập và mật khẩu. Bảng thành tích dùng tên đăng nhập. Sau khi đăng nhập, bấm tên ở góc phải để mở trang cá nhân, xem thành tích hoặc đăng xuất ở cuối thanh bên. Mật khẩu chỉ lưu dưới dạng đã băm. Tài khoản thử nghiệm chưa có chức năng đặt lại mật khẩu.
 
 Để thử bản Cloudflare trên máy với database riêng:
 

@@ -31,7 +31,8 @@ for (const [path, asset] of Object.entries(assets)) {
 }
 
 const html = Buffer.from(assets["/index.html"].base64, "base64").toString("utf8");
-const publishedHtml = html.replace(/(\b(?:href|src)=")\.\/([^"?]+)(?:\?[^"]*)?"/g, (match, prefix, file) =>
+const siteHtml = cloudflare ? html.replace('id="daily-account-button" hidden', 'id="daily-account-button"') : html;
+const publishedHtml = siteHtml.replace(/(\b(?:href|src)=")\.\/([^"?]+)(?:\?[^"]*)?"/g, (match, prefix, file) =>
   clientPaths.has(file) ? `${prefix}${clientPaths.get(file)}"` : match
 );
 assets["/index.html"].base64 = Buffer.from(publishedHtml).toString("base64");

@@ -3,6 +3,8 @@
 (() => {
   const daily = document.querySelector("#daily-panel");
   const lobby = document.querySelector("#app");
+  const accountButton = document.querySelector("#daily-account-button");
+  const hasAccount = accountButton && !accountButton.hidden;
   const storageKey = "olympia-daily-v1";
   const messages = {
     auth_unavailable: "Chưa kết nối được dịch vụ đăng nhập. Hãy thử lại.",
@@ -35,6 +37,10 @@
   let message = "";
   let registering = false;
   let loginName = "";
+  let viewingAccount = false;
+  let accountInfo;
+  let accountSection = "info";
+  let accountRequest = 0;
 
   function storeSession() {
     try {
@@ -80,6 +86,74 @@
       (registering ? "Đã có tài khoản? Đăng nhập" : "Chưa có tài khoản? Đăng ký") + '</button>';
   }
 
+  function clearRoundView() {
+    model = null;
+    history = null;
+    delete session.day;
+    session.incidents = 0;
+    storeSession();
+  }
+
+  async function refreshAccount() {
+    if (!hasAccount) return false;
+    const id = ++accountRequest;
+    try {
+      const response = await fetch("/api/daily/auth/account");
+      if (!response.ok) throw new Error("auth_unavailable");
+      const data = await response.json();
+      if (id !== accountRequest) return true;
+      if (accountInfo && accountInfo.username !== data.username) clearRoundView();
+      accountInfo = data;
+      accountButton.textContent = data.username ?? "Đăng nhập";
+      accountButton.title = data.username ? "Trang cá nhân" : "Đăng nhập";
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function renderAccount() {
+    let content;
+    if (accountInfo === undefined && !message) {
+      content = '<p role="status">Đang tải tài khoản…</p>';
+    } else if (!accountInfo?.username) {
+      content = '<div class="panel daily-quiz account-login">' + showSignIn(true) + '</div>';
+    } else {
+      const nav = (key, label) => '<button class="button quiet" data-daily-action="account-' + key + '"' +
+        (accountSection === key ? ' aria-current="page"' : '') + '>' + label + '</button>';
+      const stats = accountInfo.stats;
+      const details = accountSection === "stats"
+        ? '<h2>Thành tích Daily Quest</h2><dl class="account-stats"><div><dt>Tổng điểm</dt><dd>' + stats.total +
+          '</dd></div><div><dt>Lượt hoàn thành</dt><dd>' + stats.completed +
+          '</dd></div><div><dt>Điểm cao nhất</dt><dd>' + stats.best + ' / 100</dd></div></dl>'
+        : '<h2>Thông tin</h2><dl class="account-stats"><div><dt>Tên đăng nhập</dt><dd>' +
+          safe(accountInfo.username) + '</dd></div></dl>';
+      content = '<div class="account-layout"><aside class="panel account-sidebar">' +
+        '<nav aria-label="Trang cá nhân">' + nav("info", "Thông tin") + nav("stats", "Thành tích") + '</nav>' +
+        '<button class="button secondary account-logout" data-daily-action="logout">Đăng xuất</button></aside>' +
+        '<section class="panel account-details">' + details + '</section></div>';
+    }
+    const title = accountInfo?.username ? "Trang cá nhân" : "Tài khoản";
+    const alert = message ? '<p class="daily-notice" role="status">' + safe(message) + '</p>' : "";
+    daily.innerHTML = '<section class="stage"><button class="button quiet" data-daily-action="exit">Về sảnh</button>' +
+      '<div class="stage-head"><h1 tabindex="-1">' + title + '</h1></div>' + alert + content + '</section>';
+  }
+
+  async function openAccount() {
+    if (busy) return;
+    viewingAccount = true;
+    accountSection = "info";
+    message = "";
+    daily.hidden = false;
+    lobby.hidden = true;
+    render();
+    const loaded = await refreshAccount();
+    if (!viewingAccount) return;
+    if (!loaded) message = messages.auth_unavailable;
+    render();
+    daily.querySelector("h1")?.focus();
+  }
+
   function standings(data, shown) {
     const picker = data.localAuth ? '<form id="daily-history-form" class="answer-form with-submit">' +
       '<label for="daily-history-day">Ngày thi</label><input id="daily-history-day" name="day" type="date" required value="' +
@@ -111,6 +185,10 @@
   }
 
   function render() {
+    if (viewingAccount) {
+      renderAccount();
+      return;
+    }
     const active = model?.state === "active";
     const round = model?.round;
     let content = "";
@@ -265,8 +343,10 @@
     if (model?.state === "active" && session.incidents > model.round.incidents) syncIncident();
   }
 
-  function close() {
-    if (busy) return;
+  function close(returnFocus = true) {
+    if (busy && returnFocus) return;
+    const wasAccount = viewingAccount;
+    viewingAccount = false;
     markAway();
     playing = false;
     away = false;
@@ -275,32 +355,56 @@
     delete document.body.dataset.daily;
     clearInterval(timer);
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    lobby.querySelector("[data-action='daily']")?.focus();
+    if (returnFocus) {
+      const button = wasAccount ? accountButton : lobby.querySelector("[data-action='daily']");
+      button?.focus();
+    }
   }
+
+  document.addEventListener("olympia:navigate", event => {
+    if (event.detail === "account" && hasAccount) openAccount();
+    else if (viewingAccount) close(false);
+  });
+  if (hasAccount) refreshAccount();
 
   document.addEventListener("click", event => {
     if (event.target.closest('[data-action="daily"]')) open();
   });
   async function accountAction(action, fields) {
     if (busy) return;
+    const fromAccount = viewingAccount;
     busy = true;
     try {
       await auth(action, fields);
+      clearRoundView();
       if (action === "logout") {
         registering = false;
-        model = null;
-        history = null;
+        loginName = "";
+        if (hasAccount) {
+          accountInfo = {username:null};
+          accountButton.textContent = "Đăng nhập";
+          accountButton.title = "Đăng nhập";
+        }
       }
-      message = "";
+      const loaded = await refreshAccount();
+      message = fromAccount && !loaded ? messages.auth_unavailable : "";
     } catch (error) {
       message = messages[error.message] ?? messages.auth_unavailable;
-      render();
-      daily.querySelector("#daily-password")?.focus();
+      if (!daily.hidden) {
+        render();
+        daily.querySelector("#daily-password")?.focus();
+      }
       return;
     } finally {
       busy = false;
     }
-    await loadStatus();
+    if (daily.hidden) return;
+    if (viewingAccount) {
+      render();
+      daily.querySelector(accountInfo?.username ? "h1" : "#daily-login")?.focus();
+    } else if (!fromAccount) {
+      await loadStatus();
+    }
   }
 
   daily.addEventListener("click", event => {
@@ -310,6 +414,11 @@
     if (action === "refresh") loadStatus();
     if (action === "sync") syncIncident();
     if (action === "logout") accountAction("logout");
+    if ((action === "account-info" || action === "account-stats") && !busy) {
+      accountSection = action.slice("account-".length);
+      render();
+      daily.querySelector('[aria-current="page"]')?.focus();
+    }
     if (action === "toggle-register" && !busy) {
       loginName = daily.querySelector("#daily-login")?.value ?? "";
       registering = !registering;
