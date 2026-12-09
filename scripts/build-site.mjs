@@ -86,7 +86,7 @@ await writeFile("dist/server/index.js", [
   "const assetAliases = new Map(Object.entries(" + JSON.stringify(assetAliases) + "));",
   "const cloudflareBuild = false;",
   "const questionInfo = " + JSON.stringify(questionInfo) + ";",
-  "const getQuestionInfo = () => questionInfo;",
+  "const getQuestionByIndex = (_env, _url, index) => questionInfo[index];",
   "const privateDailySets = " + JSON.stringify(dailyBank) + ";",
   tutor,
   daily,

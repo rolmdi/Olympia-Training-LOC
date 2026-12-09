@@ -1,19 +1,28 @@
-let questionInfoRequest;
+let questionSourceRequest;
 
-function getQuestionInfo(env, url) {
-  questionInfoRequest ??= env.ASSETS.fetch(new Request(new URL(questionAssetPath, url.origin)))
-    .then(async response => {
+function getQuestionSource(env, url) {
+  questionSourceRequest ??= env.ASSETS.fetch(new Request(new URL(questionAssetPath, url.origin)))
+    .then(response => {
       if (!response.ok) throw new Error("Olympia question asset unavailable");
-      const source = (await response.text()).trim();
-      const prefix = "window.QUESTION_BANK = ";
-      if (!source.startsWith(prefix) || !source.endsWith(";")) {
-        throw new Error("Invalid Olympia question asset");
-      }
-      const questions = JSON.parse(source.slice(prefix.length, -1));
-      return questions.map(({ q, a, p, e, questionId }) => ({ q, a, p, e, questionId }));
-    }).catch(() => {
-      questionInfoRequest = undefined;
-      return null;
+      return response.text();
+    }).catch(error => {
+      questionSourceRequest = undefined;
+      throw error;
     });
-  return questionInfoRequest;
+  return questionSourceRequest;
+}
+
+async function getQuestionByIndex(env, url, index) {
+  if (index < 0) return null;
+  const source = await getQuestionSource(env, url);
+  // The question asset has a header followed by one JSON object per line.
+  let start = 0;
+  for (let line = 0; line <= index; line++) {
+    const newline = source.indexOf("\n", start);
+    if (newline === -1) return null;
+    start = newline + 1;
+  }
+  const end = source.indexOf("\n", start);
+  const row = source.slice(start, end === -1 ? source.length : end).trimEnd().replace(/,$/, "");
+  return row.startsWith("{") ? JSON.parse(row) : null;
 }

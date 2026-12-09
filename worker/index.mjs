@@ -98,9 +98,13 @@ async function saveReport(request, env, url) {
   const { id, questionIndex, playerAnswer, awardedPoints } = body;
   const reason = body.reason.trim();
   const suggestion = body.suggestion.trim();
-  const questions = await getQuestionInfo(env, url);
-  if (!questions) return json({ saved: false }, 503);
-  const question = questions[questionIndex];
+  let question;
+  try {
+    question = await getQuestionByIndex(env, url, questionIndex);
+  } catch (error) {
+    console.error("Unable to load question bank", error?.name);
+    return json({ saved: false }, 503);
+  }
   if (!question || question.q !== body.question) return json({ saved: false }, 409);
   if (!reason || reason.length > 350 || suggestion.length > 600 || playerAnswer.length > 1000
       || (awardedPoints !== 0 && awardedPoints !== question.p)) {
