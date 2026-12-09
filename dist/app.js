@@ -864,7 +864,7 @@ function navigate(destination) {
   clearTimer();
   gameSound.stop();
   state.practice = null;
-  state.view = ["home", "saved"].includes(destination) ? destination : "setup";
+  state.view = destination === "account" ? "home" : ["home", "saved"].includes(destination) ? destination : "setup";
   if (state.view === "setup") {
     state.mode = destination;
     gameSound.prepare(destination);
@@ -872,6 +872,7 @@ function navigate(destination) {
   announcement.textContent = "";
   render();
   window.scrollTo(0, 0);
+  document.dispatchEvent(new CustomEvent("olympia:navigate", {detail: destination}));
 }
 
 function requestNavigation(destination) {
@@ -981,7 +982,7 @@ document.addEventListener("click", event => {
       render();
     }
   }
-  if (["home", "warmup", "finish", "saved"].includes(action)) requestNavigation(action);
+  if (["home", "warmup", "finish", "saved", "account"].includes(action)) requestNavigation(action);
   if (action === "start" && state.view === "setup") startRound();
   if (action === "submit-answer" && state.view === "play") {
     const answer = app.querySelector("#answer");

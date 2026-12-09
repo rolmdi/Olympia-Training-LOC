@@ -22,7 +22,7 @@ function dailyCookie(value, age) {
 async function dailySessionPlayer(request, db) {
   const token = dailyCookieValue(request);
   if (!token) return null;
-  return db.prepare("SELECT s.player FROM daily_sessions s JOIN daily_accounts a ON a.player = s.player " +
+  return db.prepare("SELECT s.player, a.login_name FROM daily_sessions s JOIN daily_accounts a ON a.player = s.player " +
     "WHERE s.token_hash = ? AND s.expires_at > ?").bind(await dailyPlayer("session:" + token), Date.now()).first();
 }
 
@@ -49,27 +49,33 @@ async function dailyPasswordHash(password, salt, iterations) {
   ));
 }
 
-async function dailyChangeProfile(request, db, body) {
-  const session = await dailySessionPlayer(request, db);
-  if (!session) return json({error: "sign_in", localAuth: true}, 401);
-  const name = typeof body.username === "string" ? body.username.normalize("NFKC").trim().replace(/ +/g, " ") : "";
-  if ([...name].length > 24 || [...name].length < 2 ||
-      !/^[\p{L}\p{N}][\p{L}\p{N}\p{M} _-]*$/u.test(name)) return json({error: "invalid_username"}, 400);
-  const key = name.toLocaleLowerCase("vi");
-  const result = await db.prepare("UPDATE daily_profiles SET username = ?, username_key = ? WHERE player = ? " +
-    "AND NOT EXISTS (SELECT 1 FROM daily_profiles WHERE username_key = ? AND player <> ?) RETURNING username")
-    .bind(name, key, session.player, key, session.player).first();
-  return result ? json(result) : json({error: "display_name_taken"}, 409);
+async function dailyAccount(request, db) {
+  try {
+    const session = await dailySessionPlayer(request, db);
+    if (!session) return json({username: null});
+    const stats = await db.prepare("SELECT count(*) AS completed, coalesce(sum(points), 0) AS total, " +
+      "coalesce(max(points), 0) AS best FROM daily_attempts WHERE player = ? " +
+      "AND (status = 'finished' OR (status = 'active' AND deadline <= ?))")
+      .bind(session.player, Date.now()).first();
+    return json({username:session.login_name, stats});
+  } catch (error) {
+    console.error("Daily Quest account unavailable", error?.name);
+    return json({error:"auth_unavailable"}, 503);
+  }
 }
 
 async function dailyAuth(request, env, url) {
+  const action = url.pathname.split("/").at(-1);
+  if (action === "account") {
+    if (request.method !== "GET") return new Response(null, {status:405, headers:{Allow:"GET"}});
+    return dailyAccount(request, env.DB);
+  }
   if (request.method !== "POST") return new Response(null, {status: 405, headers: {Allow: "POST"}});
   if (request.headers.get("Origin") !== url.origin) return json({error: "forbidden"}, 403);
   if (request.headers.get("Content-Type")?.split(";")[0] !== "application/json") return json({error: "invalid"}, 415);
   const body = await parseReport(request);
   if (!body) return json({error: "invalid"}, 400);
 
-  const action = url.pathname.split("/").at(-1);
   const db = env.DB;
   try {
     if (action === "logout") {
@@ -80,7 +86,6 @@ async function dailyAuth(request, env, url) {
       result.headers.set("Set-Cookie", dailyCookie("", 0));
       return result;
     }
-    if (action === "profile") return await dailyChangeProfile(request, db, body);
     if (!["register", "login"].includes(action)) return json({error: "invalid"}, 404);
 
     const name = typeof body.username === "string" ? body.username.trim() : "";

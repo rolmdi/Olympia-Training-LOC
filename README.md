@@ -61,11 +61,11 @@ Chỉ gọi Gemini khi người chơi mở lời giải hoặc gửi câu hỏi 
 
 ## Daily Quest trên Cloudflare
 
-Mỗi ngày theo giờ Việt Nam, máy chủ lấy từ ngân hàng Khởi động một câu cho mỗi môn trong 8 môn, một câu Thể thao và một câu Kiến thức chung thuộc lĩnh vực khác. Máy chủ lưu đề ngày để tất cả người chơi gặp cùng câu và giữ nguyên đề nếu có bản cập nhật giữa ngày. Mỗi tài khoản có một lượt 90 giây, tối đa 100 điểm. Lần cảnh báo thứ ba hủy điểm. Bảng thành tích yêu cầu đăng nhập, hiển thị tên người chơi và điểm. Người chơi có thể đổi tên hiển thị sau khi đăng nhập.
+Mỗi ngày theo giờ Việt Nam, máy chủ lấy từ ngân hàng Khởi động một câu cho mỗi môn trong 8 môn, một câu Thể thao và một câu Kiến thức chung thuộc lĩnh vực khác. Máy chủ lưu đề ngày để tất cả người chơi gặp cùng câu và giữ nguyên đề nếu có bản cập nhật giữa ngày. Mỗi tài khoản có một lượt 90 giây, tối đa 100 điểm. Lần cảnh báo thứ ba hủy điểm. Bảng thành tích yêu cầu đăng nhập và xếp hạng theo tên đăng nhập. Chọn ngày để xem bảng điểm và lượt của ngày đó. Tổng điểm cá nhân cộng dồn các lượt hợp lệ qua các ngày. Sau khi hoàn thành, người chơi có thể xem lại toàn bộ đề và đáp án của lượt mình.
 
 ### Tạo tài khoản và chơi thử
 
-Người chơi tự chọn tên đăng nhập và mật khẩu. Tên trên bảng thành tích mặc định theo tên đăng nhập và có thể đổi sau. Mật khẩu chỉ lưu dưới dạng đã băm. Tài khoản thử nghiệm chưa có chức năng đặt lại mật khẩu.
+Người chơi tự chọn tên đăng nhập và mật khẩu. Bảng thành tích dùng tên đăng nhập. Sau khi đăng nhập, bấm tên ở góc phải để mở trang cá nhân, xem thành tích hoặc đăng xuất ở cuối thanh bên. Mật khẩu chỉ lưu dưới dạng đã băm. Tài khoản thử nghiệm chưa có chức năng đặt lại mật khẩu.
 
 Để thử bản Cloudflare trên máy với database riêng:
 
@@ -100,3 +100,8 @@ npm run --silent export:daily -- 2026-12-10 > ../daily-answers.csv
 ```
 
 Trong Google Sheets, chọn **Tệp → Nhập → Tải lên**, rồi chọn tệp `daily-answers.csv` vừa tạo ở thư mục ngoài mã nguồn. Khi nhập, có thể tắt tùy chọn chuyển văn bản thành số, ngày và công thức để giữ nguyên nội dung câu trả lời. Bản xuất chỉ đọc dữ liệu học tập và không chứa mật khẩu, mã băm hay phiên đăng nhập. Các lượt đã chơi trước khi bật lưu chi tiết vẫn giữ tổng điểm đã chấm.
+
+
+### Đồng bộ tự động với Google Sheets
+
+Apps Script dùng một khóa gửi trong header để đọc các lượt đã kết thúc từ Cloudflare. Sau khi cài đặt, cứ 5 phút Sheets đồng bộ hôm nay và hôm qua theo giờ Việt Nam. Mỗi ngày có tab riêng dạng `Daily YYYY-MM-DD`. Các tab cũ được giữ lại. [Cài đặt đồng bộ Daily Quest](integrations/daily-quest-sheets/README.md)
