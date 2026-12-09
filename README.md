@@ -63,13 +63,19 @@ Chỉ gọi Gemini khi người chơi mở lời giải hoặc gửi câu hỏi 
 
 Mỗi ngày theo giờ Việt Nam, máy chủ lấy từ ngân hàng Khởi động một câu cho mỗi môn trong 8 môn, một câu Thể thao và một câu Kiến thức chung thuộc lĩnh vực khác. Máy chủ lưu đề ngày để tất cả người chơi gặp cùng câu và giữ nguyên đề nếu có bản cập nhật giữa ngày. Mỗi tài khoản có một lượt 90 giây, tối đa 100 điểm. Lần cảnh báo thứ ba hủy điểm. Bảng thành tích yêu cầu đăng nhập, hiển thị tên người chơi và điểm. Người chơi có thể đổi tên hiển thị sau khi đăng nhập.
 
-### Bật đăng nhập
+### Tạo tài khoản và chơi thử
 
-1. Trong Supabase, tạo dự án hoặc chọn một dự án của bạn. Bật **Authentication → Sign In / Providers → Email**. Trong mẫu email **Magic Link**, dùng `{{ .Token }}` để gửi mã 6 chữ số. Cấu hình SMTP riêng để gửi mã cho người chơi bên ngoài nhóm dự án. [Email OTP](https://supabase.com/docs/guides/auth/auth-email-passwordless) · [SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
-2. Trong **Authentication → URL Configuration** đặt **Site URL** là địa chỉ web Olympia và thêm redirect URL chính xác `https://olympia-training-loc.olympia-loc.workers.dev/api/daily/auth/callback`.
-3. Nếu muốn bật Facebook, cấu hình nhà cung cấp Facebook trong Supabase và điền App ID cùng App Secret của ứng dụng Meta tại đó. Trong Meta, thêm `https://<project-ref>.supabase.co/auth/v1/callback` vào **Valid OAuth Redirect URIs** và hoàn tất các yêu cầu của Meta trước khi mở cho người chơi. [Đăng nhập Facebook](https://supabase.com/docs/guides/auth/social-login/auth-facebook)
-4. Trong **Cloudflare → Worker → Settings → Variables and Secrets**, thêm `SUPABASE_URL` (ví dụ `https://<project-ref>.supabase.co`) và `SUPABASE_PUBLISHABLE_KEY` (khóa **publishable** hoặc **anon** của dự án). Nếu đã bật Facebook trong Supabase thì thêm `DAILY_FACEBOOK_ENABLED` với giá trị `true`. Để khóa Meta trong Supabase.
-5. Áp dụng `drizzle/0003_daily_quiz.sql` và `drizzle/0004_daily_cloudflare.sql` vào D1 của Worker nếu chưa áp dụng. Cả hai chỉ tạo bảng và chỉ mục nếu chưa có. Có thể chạy từng tệp bằng `npx wrangler d1 execute DB --remote --file drizzle/0003_daily_quiz.sql` và lệnh tương tự với tệp `0004_daily_cloudflare.sql` sau khi xác nhận đúng tài khoản và database.
+Người chơi tự chọn tên đăng nhập và mật khẩu. Tên trên bảng thành tích mặc định theo tên đăng nhập và có thể đổi sau. Mật khẩu chỉ lưu dưới dạng đã băm. Tài khoản thử nghiệm chưa có chức năng đặt lại mật khẩu.
+
+Để thử bản Cloudflare trên máy với database riêng:
+
+```sh
+npm run build:cloudflare
+npx wrangler d1 migrations apply DB --local
+npx wrangler dev
+```
+
+Trên Cloudflare, áp dụng các tệp `0003_daily_quiz.sql`, `0004_daily_cloudflare.sql` và `0005_daily_passwords.sql` theo thứ tự vào database của Worker. Có thể mở từng tệp và chạy trong **D1 → olympia-training-loc-db → Console**. Các câu lệnh chỉ tạo bảng và chỉ mục nếu chưa có. Sau đó chọn phiên bản mới trong **Deployments** để đưa lên web chính.
 
 Bản ChatGPT Sites dùng danh tính do nền tảng cấp và bộ đề riêng ở `worker/daily-bank.json`. Tệp này là mảng các bộ gồm 10 mục có `q` và `answers`.
 

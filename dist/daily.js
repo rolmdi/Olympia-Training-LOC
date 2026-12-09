@@ -5,13 +5,14 @@
   const lobby = document.querySelector("#app");
   const storageKey = "olympia-daily-v1";
   const messages = {
-    auth_disabled: "Daily Quest chưa được bật trên máy chủ.",
     auth_unavailable: "Chưa kết nối được dịch vụ đăng nhập. Hãy thử lại.",
-    auth_rate: "Bạn đã yêu cầu quá nhiều lần. Hãy chờ rồi thử lại.",
-    invalid_email: "Hãy kiểm tra địa chỉ email.",
-    invalid_code: "Mã xác nhận sai hoặc đã hết hạn.",
-    invalid_username: "Tên hiển thị cần 2–24 ký tự, bắt đầu bằng chữ hoặc số. Có thể dùng dấu cách, gạch dưới và gạch ngang.",
-    username_taken: "Tên hiển thị này đã có người dùng.",
+    auth_rate: "Bạn đã thử quá nhiều lần. Hãy đợi một phút rồi thử lại.",
+    invalid_login: "Tên đăng nhập cần 3–24 ký tự, chỉ dùng chữ không dấu, số, gạch dưới hoặc gạch ngang.",
+    invalid_password: "Mật khẩu cần từ 12 đến 128 ký tự.",
+    invalid_credentials: "Tên đăng nhập hoặc mật khẩu chưa đúng.",
+    username_taken: "Tên đăng nhập này đã được sử dụng.",
+    invalid_username: "Tên hiển thị cần 2–24 ký tự, bắt đầu bằng chữ hoặc số.",
+    display_name_taken: "Tên hiển thị này đã được sử dụng.",
     other_tab: "Lượt hôm nay đang chạy ở tab đã bắt đầu.",
     day_ending: "Đã sát giờ đổi ngày. Bạn có thể bắt đầu sau 00:00 giờ Việt Nam.",
     no_questions: "Bộ đề Daily Quiz chưa được cấu hình.",
@@ -33,7 +34,8 @@
   let busy = false;
   let timer;
   let message = "";
-  let otpEmail = "";
+  let registering = false;
+  let loginName = "";
 
   function storeSession() {
     try {
@@ -49,7 +51,7 @@
       body:JSON.stringify(body)
     });
     const data = await response.json();
-    if (!response.ok) throw Object.assign(new Error(data.error ?? "unavailable"), { auth:data.auth });
+    if (!response.ok) throw Object.assign(new Error(data.error ?? "unavailable"), { localAuth:data.localAuth });
     return data;
   }
 
@@ -61,24 +63,22 @@
     return dailyRequest("/api/daily/auth/" + action, payload);
   }
 
-  function showSignIn(options) {
-    if (!options) {
+  function showSignIn(localAuth) {
+    if (!localAuth) {
       return '<p>Đăng nhập để ghi điểm vào thành tích của bạn.</p>' +
         '<a class="button primary" href="/signin-with-chatgpt" target="_top">Đăng nhập với ChatGPT</a>';
     }
-    if (otpEmail) {
-      return '<p>Nhập mã 6 chữ số đã gửi tới <strong>' + safe(otpEmail) + '</strong>.</p>' +
-        '<form id="daily-verify-form" class="answer-form with-submit">' +
-        '<label for="daily-code">Mã xác nhận</label>' +
-        '<input id="daily-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>' +
-        '<button class="button primary" type="submit">Đăng nhập</button></form>' +
-        '<button class="button quiet" data-daily-action="change-email">Dùng email khác hoặc gửi lại mã</button>';
-    }
-    return '<p>Đăng nhập để thi và xem bảng thành tích.</p>' +
-      '<form id="daily-email-form" class="answer-form with-submit">' +
-      '<label for="daily-email">Email</label><input id="daily-email" name="email" type="email" maxlength="254" autocomplete="email" required>' +
-      '<button class="button primary" type="submit">Gửi mã</button></form>' +
-      (options.facebook ? '<a class="button secondary" href="/api/daily/auth/facebook">Đăng nhập với Facebook</a>' : "");
+    const label = registering ? "Tạo tài khoản" : "Đăng nhập";
+    return '<form id="daily-login-form" class="answer-form">' +
+      '<label for="daily-login">Tên đăng nhập</label><input id="daily-login" name="username" value="' + safe(loginName) +
+      '" autocomplete="username" pattern="[A-Za-z0-9_\\-]{3,24}" maxlength="24" required>' +
+      '<label for="daily-password">Mật khẩu</label><input id="daily-password" name="password" type="password" autocomplete="' +
+      (registering ? "new-password" : "current-password") + '" minlength="12" maxlength="128" required' +
+      (registering ? ' aria-describedby="daily-password-hint"' : "") + '>' +
+      (registering ? '<p id="daily-password-hint" class="daily-hint">Dùng ít nhất 12 ký tự. Hãy lưu lại mật khẩu để đăng nhập lần sau.</p>' : "") +
+      '<button class="button primary" type="submit">' + label + '</button></form>' +
+      '<button class="button quiet" data-daily-action="toggle-register">' +
+      (registering ? "Đã có tài khoản? Đăng nhập" : "Chưa có tài khoản? Đăng ký") + '</button>';
   }
 
   function profile(data) {
@@ -108,7 +108,7 @@
     if (!model) {
       content = message ? '<button class="button primary" data-daily-action="refresh">Thử lại</button>' : "";
     } else if (model.state === "sign_in") {
-      content = showSignIn(model.auth);
+      content = showSignIn(model.localAuth);
     } else if (model.state === "ready") {
       content = '<p>10 câu Khởi động trong 90 giây. Mỗi câu đúng được 10 điểm. Mỗi tài khoản thi một lượt mỗi ngày.</p>' +
         (model.profile ? '<p>Đề gồm 8 môn học, 1 câu Thể thao và 1 câu Kiến thức chung khác.</p>' : "") +
@@ -173,7 +173,7 @@
       message = "";
       apply(await post("status"));
     } catch (error) {
-      if (error.message === "sign_in") model = {state:"sign_in", auth:error.auth};
+      if (error.message === "sign_in") model = {state:"sign_in", localAuth:error.localAuth};
       else message = messages[error.message] ?? messages.unavailable;
       if (!daily.hidden) render();
     } finally {
@@ -239,7 +239,7 @@
     syncIncident();
   }
 
-  async function open(loginFailed = false) {
+  async function open() {
     daily.hidden = false;
     lobby.hidden = true;
     document.body.dataset.daily = "true";
@@ -248,10 +248,6 @@
     clearInterval(timer);
     timer = setInterval(updateClock, 500);
     await loadStatus();
-    if (loginFailed && model?.state === "sign_in") {
-      message = "Đăng nhập Facebook chưa hoàn tất. Bạn có thể thử lại hoặc dùng email.";
-      render();
-    }
     if (model?.state === "active" && session.incidents > model.round.incidents) syncIncident();
   }
 
@@ -274,26 +270,22 @@
   async function accountAction(action, fields) {
     if (busy) return;
     busy = true;
-    let reload = false;
     try {
       await auth(action, fields);
-      if (action === "email") otpEmail = fields.email;
-      else {
-        otpEmail = "";
-        if (action === "logout") model = null;
-        reload = true;
+      if (action === "logout") {
+        registering = false;
+        model = null;
       }
       message = "";
     } catch (error) {
       message = messages[error.message] ?? messages.auth_unavailable;
+      render();
+      daily.querySelector("#daily-password, #daily-username")?.focus();
+      return;
     } finally {
       busy = false;
     }
-    if (reload) await loadStatus();
-    else {
-      render();
-      daily.querySelector("#daily-code, #daily-email")?.focus();
-    }
+    await loadStatus();
   }
 
   daily.addEventListener("click", event => {
@@ -303,21 +295,25 @@
     if (action === "refresh") loadStatus();
     if (action === "sync") syncIncident();
     if (action === "logout") accountAction("logout");
-    if (action === "change-email" && !busy) {
-      otpEmail = "";
+    if (action === "toggle-register" && !busy) {
+      loginName = daily.querySelector("#daily-login")?.value ?? "";
+      registering = !registering;
       message = "";
       render();
-      daily.querySelector("#daily-email")?.focus();
+      daily.querySelector("#daily-login")?.focus();
     }
   });
   daily.addEventListener("submit", async event => {
     const form = event.target;
-    if (["daily-email-form", "daily-verify-form", "daily-profile-form"].includes(form.id)) {
+    if (form.id === "daily-login-form" || form.id === "daily-profile-form") {
       event.preventDefault();
       if (busy) return;
-      if (form.id === "daily-email-form") await accountAction("email", {email:form.elements.email.value.trim()});
-      if (form.id === "daily-verify-form") await accountAction("verify", {email:otpEmail, code:form.elements.code.value});
-      if (form.id === "daily-profile-form") await accountAction("profile", {username:form.elements.username.value});
+      if (form.id === "daily-profile-form") {
+        await accountAction("profile", {username:form.elements.username.value});
+      } else {
+        loginName = form.elements.username.value.trim();
+        await accountAction(registering ? "register" : "login", {username:loginName, password:form.elements.password.value});
+      }
       return;
     }
     if (form.id !== "daily-answer-form") return;
@@ -351,12 +347,4 @@
   window.addEventListener("online", () => {
     if (model?.state === "active" && session.incidents > model.round.incidents) syncIncident();
   });
-  const entry = new URL(location.href);
-  if (entry.searchParams.get("daily") === "1") {
-    const loginFailed = entry.searchParams.get("login") === "failed";
-    entry.searchParams.delete("daily");
-    entry.searchParams.delete("login");
-    history.replaceState(history.state, "", entry);
-    open(loginFailed);
-  }
 })();
