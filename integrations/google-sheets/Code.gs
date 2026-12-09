@@ -13,7 +13,7 @@ const OLYMPIA_REPORT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{
 class OlympiaReportError extends Error {}
 
 function doGet() {
-  return olympiaJson({ app: "olympia-reports", version: 2 });
+  return olympiaJson({ app: "olympia-reports", version: 3 });
 }
 
 function kiemTraCaiDatOlympia() {
@@ -127,7 +127,6 @@ function olympiaText(value) {
 function olympiaSaveReport(report) {
   const { sheet, headers } = olympiaLayout();
   const values = new Map([
-    ["STT", report.report_number],
     ["Tên người dùng", ""],
     [OLYMPIA_QUESTION_COLUMN, olympiaText(report.question_id ?? "")],
     [OLYMPIA_ANSWER_COLUMN, olympiaText(report.player_answer)],
@@ -143,7 +142,8 @@ function olympiaSaveReport(report) {
   ]);
 
   const firstDataRow = OLYMPIA_HEADER_ROW + 1;
-  const dataRows = sheet.getLastRow() - OLYMPIA_HEADER_ROW;
+  const lastRow = sheet.getLastRow();
+  const dataRows = lastRow - OLYMPIA_HEADER_ROW;
   const idColumn = headers.indexOf("Mã báo cáo") + 1;
   const existing = dataRows > 0 && sheet.getRange(firstDataRow, idColumn, dataRows, 1)
     .createTextFinder(report.id).matchEntireCell(true).findNext();
@@ -157,7 +157,17 @@ function olympiaSaveReport(report) {
     return;
   }
 
-  const row = OLYMPIA_HEADER_ROW + report.report_number;
+  // Sites and Cloudflare generate their own report numbers. The Sheet owns its sequence.
+  let sequence = 0;
+  if (dataRows > 0) {
+    const numberColumn = headers.indexOf("STT") + 1;
+    for (const [value] of sheet.getRange(firstDataRow, numberColumn, dataRows, 1).getValues()) {
+      const number = Number(value);
+      if (Number.isSafeInteger(number) && number > sequence) sequence = number;
+    }
+  }
+  values.set("STT", sequence + 1);
+  const row = Math.max(firstDataRow, lastRow + 1);
   const maxRows = sheet.getMaxRows();
   if (row > maxRows) sheet.insertRowsAfter(maxRows, row - maxRows);
   const destination = sheet.getRange(row, 1, 1, headers.length);

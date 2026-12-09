@@ -1,6 +1,6 @@
 # Kết nối Google Sheets
 
-Dùng bảng Google Sheets riêng cho bản sao. Trong tab báo cáo, đặt các tiêu đề sau ở hàng 2, từ A2 đến M2.
+Trong tab nhận báo cáo, đặt các tiêu đề ở hàng 2. Mã báo cáo là khóa duy nhất giữa Sites và Cloudflare. Sheet tự đánh số thứ tự khi thêm hàng.
 
 | Cột | Tiêu đề |
 | --- | --- |
@@ -21,7 +21,7 @@ Dùng bảng Google Sheets riêng cho bản sao. Trong tab báo cáo, đặt cá
 1. Trong bảng, vào **Tiện ích mở rộng → Apps Script**. Dán nội dung [Code.gs](Code.gs).
 2. Thay `REPLACE_WITH_YOUR_SPREADSHEET_ID` bằng ID của bảng riêng và đặt `OLYMPIA_TAB_ID` theo `gid` của tab đích.
 3. Trong **Cài đặt dự án → Thuộc tính tập lệnh**, đặt `OLYMPIA_REPORT_TOKEN` bằng chuỗi ngẫu nhiên ít nhất 32 ký tự. Chạy hàm `kiemTraCaiDatOlympia` để xác nhận kiểm tra dạng bảng và quyền truy cập.
-4. Triển khai Apps Script dưới dạng **Ứng dụng web**, thực thi với tài khoản của bạn và cho phép **Bất kỳ ai** gọi. Điều kiện ghi là yêu cầu có đúng khóa bí mật.
-5. Đặt URL triển khai `/exec` vào `REPORT_SHEETS_URL` và cùng khóa vào `REPORT_SHEETS_TOKEN` trong phần cấu hình bí mật của Worker. Xuất bản lại bản sao và gửi một báo cáo thử. Worker lưu vào binding D1 `DB` trước khi gửi sang Sheet.
+4. Vào **Deploy → Manage deployments**. Chỉnh sửa web app cũ và chọn **New version**, hoặc tạo web app nếu chưa có. Thực thi với tài khoản của bạn và cho phép **Bất kỳ ai** gọi. Web app chỉ ghi khi yêu cầu có đúng khóa. Mở URL `/exec` để xác nhận phản hồi JSON có `app: olympia-reports` và `version: 3`.
+5. Trong **Cloudflare → Workers & Pages → olympia-training-loc → Settings → Variables and Secrets**, đặt URL `/exec` vào `REPORT_SHEETS_URL` và cùng khóa vào `REPORT_SHEETS_TOKEN`. Sau khi áp dụng cấu hình cho bản đang chạy, gửi một báo cáo thử. Worker lưu vào D1 trước khi gửi và chỉ xác nhận đã đồng bộ khi Apps Script trả về `saved: true`. Đối chiếu mã báo cáo ở cột M.
 
 Khi dùng `npm run dev`, báo cáo được lưu vào SQLite cục bộ. Xem [quy trình rà soát](REVIEW.md) nếu muốn thiết lập lịch rà soát riêng cho bản sao.
