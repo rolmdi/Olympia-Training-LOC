@@ -134,9 +134,8 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/reports") return saveReport(request, env, url);
-    if (url.pathname === "/api/daily") return cloudflareBuild
-      ? json({ error: "not_configured" }, 404)
-      : dailyQuiz(request, env, url);
+    if (url.pathname === "/api/daily") return dailyQuiz(request, env, url);
+    if (cloudflareBuild && url.pathname.startsWith("/api/daily/auth/")) return dailyAuth(request, env, url);
     if (url.pathname === "/api/tutor") return answerWithTutor(request, env, url);
     if (!["GET", "HEAD"].includes(request.method)) {
       return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
