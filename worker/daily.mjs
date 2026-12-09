@@ -20,6 +20,42 @@ function dailyQuestionsFor(day) {
   return privateDailySets[dayIndex % privateDailySets.length];
 }
 
+function dailyValidDay(day) {
+  return typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) &&
+    Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0, 10) === day;
+}
+
+async function dailyResults(env, url, player, day, now, allowVoidReview) {
+  const db = env.DB;
+  const [rank, attempt] = await Promise.all([
+    db.prepare("SELECT account.login_name AS username, a.points, a.player = ? AS self FROM daily_attempts a " +
+      "JOIN daily_accounts account ON account.player = a.player WHERE a.day = ? " +
+      "AND (a.status = 'finished' OR (a.status = 'active' AND a.deadline <= ?)) ORDER BY a.points DESC, account.login_name LIMIT 20")
+      .bind(player, day, now).all(),
+    db.prepare("SELECT status, position, points FROM daily_attempts WHERE day = ? AND player = ?")
+      .bind(day, player).first()
+  ]);
+  const result = {day, leaderboard: rank.results, ownState:attempt?.status ?? null,
+    ownPoints:attempt?.status === "finished" ? attempt.points : null};
+  if (attempt?.status !== "finished" && !(allowVoidReview && attempt?.status === "void")) return result;
+  const [questions, answers] = await Promise.all([
+    dailyCloudflareQuestions(env, url, day, false),
+    db.prepare("SELECT position, submitted_answer, answer_result, answer_points FROM daily_attempt_answers WHERE day = ? AND player = ?")
+      .bind(day, player).all()
+  ]);
+  if (!questions) return result;
+  const byPosition = new Map(answers.results.map(row => [row.position, row]));
+  result.review = questions.map((question, position) => {
+    const row = byPosition.get(position);
+    return {
+      question: question.q, correctAnswer: question.answers[0], answer: row?.submitted_answer ?? null,
+      result: row?.answer_result ?? (position < attempt.position ? "unrecorded" : "unanswered"),
+      points: row ? (attempt.status === "void" ? 0 : row.answer_points) : null
+    };
+  });
+  return result;
+}
+
 async function dailyQuiz(request, env, url) {
   if (request.method !== "POST") return new Response(null, {status:405, headers:{Allow:"POST"}});
   if (request.headers.get("Origin") !== url.origin) return json({error:"forbidden"},403);
@@ -29,8 +65,9 @@ async function dailyQuiz(request, env, url) {
   if (!cloudflareBuild && !privateDailySets.length) return json({error:"no_questions"},503);
 
   const body = await parseReport(request);
-  if (!body || !["status","start","answer","incident"].includes(body.action) ||
+  if (!body || !["status","start","answer","incident","history"].includes(body.action) ||
       !idPattern.test(body.browserId ?? "") ||
+      (body.action === "history" && (!cloudflareBuild || !dailyValidDay(body.day))) ||
       (body.action === "answer" && (!Number.isInteger(body.position) || body.position < 0 ||
         body.position >= dailyQuestionCount || typeof body.answer !== "string" || body.answer.length > 300)) ||
       (["answer","incident"].includes(body.action) && (!Number.isInteger(body.incidents) ||
@@ -46,6 +83,10 @@ async function dailyQuiz(request, env, url) {
     const player = session?.player ?? await dailyPlayer(userId);
     await db.prepare("UPDATE daily_attempts SET status = 'finished' WHERE player = ? AND status = 'active' AND deadline <= ?")
       .bind(player, now).run();
+    if (body.action === "history") {
+      if (body.day > day) return json({error:"invalid"},400);
+      return json(await dailyResults(env, url, player, body.day, now, body.day < day));
+    }
     const find = () => db.prepare("SELECT browser_id, deadline, position, points, incidents, status FROM daily_attempts WHERE day = ? AND player = ?")
       .bind(day, player).first();
     if (body.action === "start") {
@@ -110,21 +151,18 @@ async function dailyQuiz(request, env, url) {
       result.points = attempt?.status === "finished" ? attempt.points : null;
       const total = await db.prepare("SELECT coalesce(sum(points), 0) AS total FROM daily_attempts WHERE player = ? AND status = 'finished'")
         .bind(player).first();
-      const leaderboard = cloudflareBuild ? await db.prepare(
-        "SELECT substr(a.player,1,8) AS code, p.username, a.points, a.player = ? AS self FROM daily_attempts a " +
-        "JOIN daily_profiles p ON p.player = a.player WHERE a.day = ? " +
-        "AND (a.status = 'finished' OR (a.status = 'active' AND a.deadline <= ?)) ORDER BY a.points DESC, a.player LIMIT 20")
-        .bind(player, day, now).all() : await db.prepare(
-        "SELECT substr(player,1,8) AS code, points FROM daily_attempts " +
-        "WHERE day = ? AND (status = 'finished' OR (status = 'active' AND deadline <= ?)) ORDER BY points DESC, player LIMIT 20")
-        .bind(day, now).all();
-      if (cloudflareBuild) {
-        const profile = await db.prepare("SELECT username FROM daily_profiles WHERE player = ?").bind(player).first();
-        result.profile = {username: profile?.username ?? null};
-      }
       result.total = total.total;
       result.code = player.slice(0,8);
-      result.leaderboard = leaderboard.results;
+      if (cloudflareBuild) {
+        result.localAuth = true;
+        Object.assign(result, await dailyResults(env, url, player, day, now, false));
+      } else {
+        const leaderboard = await db.prepare(
+          "SELECT substr(player,1,8) AS code, points FROM daily_attempts " +
+          "WHERE day = ? AND (status = 'finished' OR (status = 'active' AND deadline <= ?)) ORDER BY points DESC, player LIMIT 20")
+          .bind(day, now).all();
+        result.leaderboard = leaderboard.results;
+      }
     }
     return json(result);
   } catch (error) {

@@ -685,7 +685,12 @@ body[data-daily="true"] .site-header { display: none; }
 .daily-standings ol { padding-inline-start: 26px; }
 .daily-standings li { margin-top: 8px; }
 .daily-standings li strong { margin-inline-start: 12px; }
-.daily-logout { margin-top: 12px; }
+.daily-review { margin-top: 18px; }
+.daily-review ol { padding-inline-start: 24px; }
+.daily-review li { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.daily-review li:last-child { border-bottom: 0; }
+.daily-review h3 { margin: 0 0 6px; }
+.daily-review p { margin: 4px 0; overflow-wrap: anywhere; }
 
 /* Responsive Breakpoints */
 @media (max-width: 720px) {

@@ -57,6 +57,7 @@ if (cloudflare) {
   const runtime = await readFile("worker/cloudflare-assets.mjs", "utf8");
   const auth = await readFile("worker/daily-auth.mjs", "utf8");
   const draw = await readFile("worker/daily-draw.mjs", "utf8");
+  const dailySheet = await readFile("worker/daily-sheet.mjs", "utf8");
   const categories = new Map([
     "TOÁN HỌC", "VẬT LÝ", "HOÁ HỌC", "SINH HỌC", "NGỮ VĂN", "LỊCH SỬ", "ĐỊA LÝ", "ANH VĂN", "Thể thao", "KHÁC"
   ].map(category => [category, []]));
@@ -74,6 +75,7 @@ if (cloudflare) {
     tutor,
     auth,
     draw,
+    dailySheet,
     daily,
     handler
   ].join("\n"));

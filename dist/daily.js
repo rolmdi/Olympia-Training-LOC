@@ -11,8 +11,6 @@
     invalid_password: "Mật khẩu cần từ 12 đến 128 ký tự.",
     invalid_credentials: "Tên đăng nhập hoặc mật khẩu chưa đúng.",
     username_taken: "Tên đăng nhập này đã được sử dụng.",
-    invalid_username: "Tên hiển thị cần 2–24 ký tự, bắt đầu bằng chữ hoặc số.",
-    display_name_taken: "Tên hiển thị này đã được sử dụng.",
     other_tab: "Lượt hôm nay đang chạy ở tab đã bắt đầu.",
     day_ending: "Đã sát giờ đổi ngày. Bạn có thể bắt đầu sau 00:00 giờ Việt Nam.",
     no_questions: "Bộ đề Daily Quiz chưa được cấu hình.",
@@ -28,6 +26,7 @@
 
   const canFullscreen = Boolean(document.fullscreenEnabled && document.documentElement.requestFullscreen);
   let model;
+  let history;
   let clockOffset = 0;
   let playing = false;
   let away = false;
@@ -81,24 +80,34 @@
       (registering ? "Đã có tài khoản? Đăng nhập" : "Chưa có tài khoản? Đăng ký") + '</button>';
   }
 
-  function profile(data) {
-    if (!data.profile) return "";
-    return '<section class="panel daily-standings"><h2>Tên trên bảng thành tích</h2>' +
-      '<form id="daily-profile-form" class="answer-form with-submit">' +
-      '<label for="daily-username">Tên hiển thị</label><input id="daily-username" name="username" value="' +
-      safe(data.profile.username ?? "") + '" placeholder="Người chơi ' + safe(data.code) + '" minlength="2" maxlength="24" required>' +
-      '<button class="button secondary" type="submit">Lưu tên</button></form>' +
-      '<button class="button quiet daily-logout" data-daily-action="logout">Đăng xuất</button></section>';
-  }
-
-  function standings(data) {
-    return '<section class="panel daily-standings"><h2>Bảng thành tích hôm nay</h2>' +
-      '<p>Tổng điểm của bạn <strong>' + data.total + '</strong></p>' +
-      (data.leaderboard.length ? '<ol>' + data.leaderboard.map(row =>
-        '<li><span>' + safe(row.username ?? (data.profile ? "Người chơi " + row.code : row.code)) +
-        ((row.self ?? row.code === data.code) ? ' (Bạn)' : '') +
+  function standings(data, shown) {
+    const picker = data.localAuth ? '<form id="daily-history-form" class="answer-form with-submit">' +
+      '<label for="daily-history-day">Ngày thi</label><input id="daily-history-day" name="day" type="date" required value="' +
+      safe(shown.day) + '" max="' + safe(data.day) + '">' +
+      '<button class="button secondary" type="submit">Xem ngày này</button></form>' : "";
+    const myResult = shown.day === data.day ? "" : '<p>' +
+      (shown.ownState === "finished" ? "Điểm của bạn ngày này " + shown.ownPoints + " / 100"
+        : shown.ownState === "void" ? "Lượt của bạn ngày này đã bị hủy." : "Bạn chưa có lượt thi trong ngày này.") + '</p>';
+    return '<section class="panel daily-standings"><h2>' +
+      (shown.day === data.day ? 'Bảng thành tích hôm nay' : 'Bảng thành tích ngày ' + safe(shown.day.split("-").reverse().join("/"))) + '</h2>' +
+      picker + '<p>Tổng điểm của bạn qua các ngày <strong>' + data.total + '</strong></p>' + myResult +
+      (shown.leaderboard.length ? '<ol>' + shown.leaderboard.map(row =>
+        '<li><span>' + safe(row.username ?? row.code) + ((row.self ?? row.code === data.code) ? ' (Bạn)' : '') +
         '</span><strong>' + row.points + ' điểm</strong></li>'
       ).join("") + '</ol>' : '<p>Chưa có lượt thi hợp lệ đã hoàn thành.</p>') + '</section>';
+  }
+
+  function review(shown) {
+    if (!shown.review?.length) return "";
+    const statuses = {
+      correct: "Đúng", incorrect: "Sai", skipped: "Bỏ qua", unanswered: "Chưa trả lời", unrecorded: "Chưa lưu chi tiết"
+    };
+    return '<section class="panel daily-review"><h2>Xem lại câu hỏi và đáp án</h2><ol>' + shown.review.map(row =>
+      '<li><h3>' + safe(row.question) + '</h3><p><strong>' + statuses[row.result] + '</strong>' +
+      (row.points != null ? ' · ' + row.points + ' điểm' : '') + '</p>' +
+      (row.answer?.trim() ? '<p>Bạn trả lời <strong>' + safe(row.answer) + '</strong></p>' : '') +
+      '<p>Đáp án <strong>' + safe(row.correctAnswer) + '</strong></p></li>'
+    ).join("") + '</ol></section>';
   }
 
   function render() {
@@ -111,7 +120,7 @@
       content = showSignIn(model.localAuth);
     } else if (model.state === "ready") {
       content = '<p>10 câu Khởi động trong 90 giây. Mỗi câu đúng được 10 điểm. Mỗi tài khoản thi một lượt mỗi ngày.</p>' +
-        (model.profile ? '<p>Đề gồm 8 môn học, 1 câu Thể thao và 1 câu Kiến thức chung khác.</p>' : "") +
+        (model.localAuth ? '<p>Đề gồm 8 môn học, 1 câu Thể thao và 1 câu Kiến thức chung khác.</p>' : "") +
         '<p>Lần thứ ba rời tab hoặc thoát toàn màn hình sẽ hủy kết quả và khóa lượt hôm nay.</p>' +
         (!canFullscreen ? '<p>Trình duyệt này sẽ giám sát bằng trạng thái tab.</p>' : "") +
         '<button class="button primary" data-daily-action="start">Bắt đầu</button>';
@@ -136,9 +145,13 @@
       content = '<h2>Đã kết thúc lượt thi</h2><p><strong>' + model.points + '</strong> / 100 điểm</p>';
     }
     const alert = message ? '<p class="daily-notice" role="status">' + safe(message) + '</p>' : "";
-    daily.innerHTML = '<section class="stage"><button class="button quiet" data-daily-action="exit">Về sảnh</button>' +
+    const shown = history ?? model;
+    const account = model?.localAuth && model.leaderboard
+      ? '<button class="button quiet" data-daily-action="logout">Đăng xuất</button>' : "";
+    daily.innerHTML = '<section class="stage"><div class="daily-meta"><button class="button quiet" data-daily-action="exit">Về sảnh</button>' +
+      account + '</div>' +
       '<div class="stage-head"><h1 tabindex="-1">Daily Quest</h1></div><div class="panel daily-quiz">' +
-      alert + content + '</div>' + (model?.leaderboard ? standings(model) + profile(model) : "") + '</section>';
+      alert + content + '</div>' + (model?.leaderboard ? standings(model, shown) + review(shown) : "") + '</section>';
     const field = daily.querySelector("#daily-answer");
     if (field) field.focus({preventScroll:true});
     updateClock();
@@ -149,6 +162,7 @@
       if (["void","finished"].includes(model.state) && data.state === "active") return;
       if (model.round && data.round && model.round.position > data.round.position) return;
     }
+    if (model?.day !== data.day || data.state === "active") history = null;
     model = data;
     clockOffset = data.serverNow - Date.now();
     if (session.day !== data.day) {
@@ -275,12 +289,13 @@
       if (action === "logout") {
         registering = false;
         model = null;
+        history = null;
       }
       message = "";
     } catch (error) {
       message = messages[error.message] ?? messages.auth_unavailable;
       render();
-      daily.querySelector("#daily-password, #daily-username")?.focus();
+      daily.querySelector("#daily-password")?.focus();
       return;
     } finally {
       busy = false;
@@ -305,14 +320,27 @@
   });
   daily.addEventListener("submit", async event => {
     const form = event.target;
-    if (form.id === "daily-login-form" || form.id === "daily-profile-form") {
+    if (form.id === "daily-login-form") {
       event.preventDefault();
       if (busy) return;
-      if (form.id === "daily-profile-form") {
-        await accountAction("profile", {username:form.elements.username.value});
-      } else {
-        loginName = form.elements.username.value.trim();
-        await accountAction(registering ? "register" : "login", {username:loginName, password:form.elements.password.value});
+      loginName = form.elements.username.value.trim();
+      await accountAction(registering ? "register" : "login", {username:loginName, password:form.elements.password.value});
+      return;
+    }
+    if (form.id === "daily-history-form") {
+      event.preventDefault();
+      if (busy) return;
+      busy = true;
+      const day = form.elements.day.value;
+      try {
+        history = day === model.day ? null : await post("history", {day});
+        message = "";
+      } catch (error) {
+        message = messages[error.message] ?? messages.unavailable;
+      } finally {
+        busy = false;
+        render();
+        daily.querySelector("#daily-history-day")?.focus();
       }
       return;
     }

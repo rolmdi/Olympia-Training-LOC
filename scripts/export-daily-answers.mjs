@@ -15,7 +15,6 @@ if (dates.length > 1 || !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
 const columns = [
   ["day", "Ngày thi"],
   ["login_name", "Tên đăng nhập"],
-  ["display_name", "Tên hiển thị"],
   ["question_number", "Câu số"],
   ["question_id", "ID câu hỏi"],
   ["subject", "Môn"],

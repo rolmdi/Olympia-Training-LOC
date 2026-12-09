@@ -135,6 +135,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/api/reports") return saveReport(request, env, url);
     if (url.pathname === "/api/daily") return dailyQuiz(request, env, url);
+    if (cloudflareBuild && url.pathname === "/api/daily/sheet") return dailySheetResults(request, env, url);
     if (cloudflareBuild && url.pathname.startsWith("/api/daily/auth/")) return dailyAuth(request, env, url);
     if (url.pathname === "/api/tutor") return answerWithTutor(request, env, url);
     if (!["GET", "HEAD"].includes(request.method)) {

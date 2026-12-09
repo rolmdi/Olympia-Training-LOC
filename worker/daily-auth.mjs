@@ -49,19 +49,6 @@ async function dailyPasswordHash(password, salt, iterations) {
   ));
 }
 
-async function dailyChangeProfile(request, db, body) {
-  const session = await dailySessionPlayer(request, db);
-  if (!session) return json({error: "sign_in", localAuth: true}, 401);
-  const name = typeof body.username === "string" ? body.username.normalize("NFKC").trim().replace(/ +/g, " ") : "";
-  if ([...name].length > 24 || [...name].length < 2 ||
-      !/^[\p{L}\p{N}][\p{L}\p{N}\p{M} _-]*$/u.test(name)) return json({error: "invalid_username"}, 400);
-  const key = name.toLocaleLowerCase("vi");
-  const result = await db.prepare("UPDATE daily_profiles SET username = ?, username_key = ? WHERE player = ? " +
-    "AND NOT EXISTS (SELECT 1 FROM daily_profiles WHERE username_key = ? AND player <> ?) RETURNING username")
-    .bind(name, key, session.player, key, session.player).first();
-  return result ? json(result) : json({error: "display_name_taken"}, 409);
-}
-
 async function dailyAuth(request, env, url) {
   if (request.method !== "POST") return new Response(null, {status: 405, headers: {Allow: "POST"}});
   if (request.headers.get("Origin") !== url.origin) return json({error: "forbidden"}, 403);
@@ -80,7 +67,6 @@ async function dailyAuth(request, env, url) {
       result.headers.set("Set-Cookie", dailyCookie("", 0));
       return result;
     }
-    if (action === "profile") return await dailyChangeProfile(request, db, body);
     if (!["register", "login"].includes(action)) return json({error: "invalid"}, 404);
 
     const name = typeof body.username === "string" ? body.username.trim() : "";
