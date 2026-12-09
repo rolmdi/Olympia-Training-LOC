@@ -39,6 +39,20 @@ Gửi gói ZIP hoặc đường dẫn repository cho người hỗ trợ. Yêu c
 
 Build bằng `npm run build` và cấu hình Worker với binding D1 tên `DB`, dùng hai migration trong `drizzle/`. Khi dùng ChatGPT Sites, điền `project_id` của Site bản sao vào `.openai/hosting.json`. Cấu hình webhook Google Sheets và khóa bí mật của bản sao trên nền tảng hosting khi cần gửi báo cáo thật.
 
+## Kết nối Worker Cloudflare với GitHub
+
+Mở Worker `olympia-training-loc`, vào **Settings → Builds** và chọn repository này cùng nhánh production `main`.
+
+| Mục | Giá trị để kiểm tra lần đầu |
+| --- | --- |
+| Build command | `npm run build:cloudflare` |
+| Deploy command | `npx wrangler versions upload` |
+| Preview builds | Tắt khi chưa có bản thử với D1 riêng |
+
+Lệnh upload tạo một phiên bản để kiểm tra. Sau khi xác nhận giao diện và các kết nối, đổi Deploy command thành `npx wrangler deploy` để các lần cập nhật nhánh `main` được đưa lên web chính.
+
+Bản build Cloudflare dùng binding `ASSETS` cho tệp tĩnh và binding `DB` cho D1 hiện có. Các biến và khóa đang lưu trên Worker được giữ qua các lần triển khai. Quy trình build không chạy migration. Daily Quiz dành cho bản ChatGPT Sites cho tới khi có xác thực và bộ đề riêng trên Cloudflare. [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/)
+
 ## Giải thích câu sai bằng AI
 
 Thiết lập khóa Gemini trong biến môi trường bí mật của Worker hoặc dùng tệp `.env` cục bộ theo [.env.example](.env.example). Để chạy với tệp cục bộ, dùng `node --env-file=.env scripts/dev.mjs`. Áp dụng migration trong `drizzle/` trước khi chạy Worker trên hosting riêng.

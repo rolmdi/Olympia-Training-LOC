@@ -34,7 +34,9 @@ async function answerWithTutor(request, env, url) {
       typeof body.questionId !== "string" || typeof body.followUp !== "string" || body.followUp.length > 500) {
     return json({ error: "invalid_request" }, 400);
   }
-  const question = questionInfo[body.questionIndex];
+  const questions = await getQuestionInfo(env, url);
+  if (!questions) return json({ error: "unavailable" }, 503);
+  const question = questions[body.questionIndex];
   if (!question?.questionId || question.questionId !== body.questionId) {
     return json({ error: "question_changed" }, 409);
   }
