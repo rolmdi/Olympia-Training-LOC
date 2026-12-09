@@ -7,3 +7,4 @@
 !/.env.example
 /worker/daily-bank.json
 /dist/cloudflare/
+/.wrangler/

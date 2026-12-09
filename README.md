@@ -75,8 +75,28 @@ npx wrangler d1 migrations apply DB --local
 npx wrangler dev
 ```
 
-Trên Cloudflare, áp dụng các tệp `0003_daily_quiz.sql`, `0004_daily_cloudflare.sql` và `0005_daily_passwords.sql` theo thứ tự vào database của Worker. Có thể mở từng tệp và chạy trong **D1 → olympia-training-loc-db → Console**. Các câu lệnh chỉ tạo bảng và chỉ mục nếu chưa có. Sau đó chọn phiên bản mới trong **Deployments** để đưa lên web chính.
+Trên Cloudflare, áp dụng các tệp `0003_daily_quiz.sql`, `0004_daily_cloudflare.sql`, `0005_daily_passwords.sql` và `0006_daily_answers.sql` theo thứ tự vào database của Worker. Có thể mở từng tệp và chạy trong **D1 → olympia-training-loc-db → Console**. Các câu lệnh chỉ tạo bảng và chỉ mục nếu chưa có. Sau đó chọn phiên bản mới trong **Deployments** để đưa lên web chính.
 
 Bản ChatGPT Sites dùng danh tính do nền tảng cấp và bộ đề riêng ở `worker/daily-bank.json`. Tệp này là mảng các bộ gồm 10 mục có `q` và `answers`.
 
 Vì Daily Quest dùng chung ngân hàng câu hỏi luyện tập công khai, người chơi có thể tra đáp án từ thiết bị khác. Giám sát tab và toàn màn hình chỉ ghi nhận sự kiện trên trình duyệt đang thi.
+
+### Xem câu trả lời và xuất CSV cho Google Sheets
+
+Sau khi áp dụng migration `0006_daily_answers.sql`, bạn có thể xem từng câu đã nộp trong **Cloudflare → D1 → olympia-training-loc-db → Console**.
+
+```sql
+SELECT * FROM daily_answer_overview
+WHERE day = '2026-12-10'
+ORDER BY login_name, question_number;
+```
+
+Thay ngày trong ví dụ bằng ngày muốn xem, theo giờ Việt Nam. Câu chưa nộp không có dòng. Câu nộp trống được ghi là **Bỏ qua**. Nếu lượt thi bị hủy, cột **Điểm câu tính vào lượt** là 0, còn cột **Điểm chấm câu** vẫn cho biết kết quả chấm ban đầu. **Tổng điểm lượt** là cùng một giá trị trên các dòng của cùng lượt.
+
+Trên máy đã đăng nhập Wrangler với quyền đọc D1, chạy lệnh sau từ thư mục dự án. Bỏ ngày để xuất hôm nay. Thêm `--local` sau ngày nếu đang thử với D1 trên máy.
+
+```sh
+npm run --silent export:daily -- 2026-12-10 > ../daily-answers.csv
+```
+
+Trong Google Sheets, chọn **Tệp → Nhập → Tải lên**, rồi chọn tệp `daily-answers.csv` vừa tạo ở thư mục ngoài mã nguồn. Khi nhập, có thể tắt tùy chọn chuyển văn bản thành số, ngày và công thức để giữ nguyên nội dung câu trả lời. Bản xuất chỉ đọc dữ liệu học tập và không chứa mật khẩu, mã băm hay phiên đăng nhập. Các lượt đã chơi trước khi bật lưu chi tiết vẫn giữ tổng điểm đã chấm.
