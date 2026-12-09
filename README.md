@@ -44,3 +44,9 @@ Build bằng `npm run build` và cấu hình Worker với binding D1 tên `DB`, 
 Thiết lập khóa Gemini trong biến môi trường bí mật của Worker hoặc dùng tệp `.env` cục bộ theo [.env.example](.env.example). Để chạy với tệp cục bộ, dùng `node --env-file=.env scripts/dev.mjs`. Áp dụng migration trong `drizzle/` trước khi chạy Worker trên hosting riêng.
 
 Chỉ gọi Gemini khi người chơi mở lời giải hoặc gửi câu hỏi thêm. Lời giải chung được lưu trong SQLite/D1 theo nội dung đề, đáp án và mô hình. Các câu hỏi thêm được gửi đến Gemini và không được lưu trong cơ sở dữ liệu của web. Toàn website thực hiện tối đa 6 lượt gọi/phút và 60 lượt gọi/ngày UTC. Đáp án và lời giải nguồn vẫn hiện khi chưa có khóa hoặc API tạm thời không hoạt động.
+
+## Daily Quiz
+
+Daily Quiz cần danh tính đã xác thực do ChatGPT Sites cấp, cùng bộ đề riêng ở `worker/daily-bank.json`. Tệp này là mảng các bộ đề, mỗi bộ gồm 10 mục có `q` (câu hỏi) và `answers` (mảng đáp án được chấp nhận). Tệp bộ đề thật được giữ ở kho nguồn riêng của Site. Trên hosting khác, hãy thay lớp nhận danh tính Sites bằng cơ chế đăng nhập được xác thực tại máy chủ trước khi bật tính năng.
+
+Áp dụng migration Daily Quiz trong `drizzle/`. Máy chủ chấm điểm và lưu tối đa một lượt/tài khoản/ngày theo giờ Việt Nam. Trình duyệt báo rời tab hoặc thoát toàn màn hình. Lần ghi nhận thứ ba hủy điểm của lượt trong ngày. Bảng thành tích hằng ngày hiển thị mã pseudonym và điểm thi.

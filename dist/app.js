@@ -558,7 +558,7 @@ function home() {
           ${button("Luyện Về đích", "finish")}
         </article>
       </div>
-      <div class="saved-entry">${button(`${bookmarkIcon} Câu hỏi đã lưu · ${numberFormat.format(savedQuestions.size)}`, "saved", "secondary")}</div>
+      <div class="saved-entry">${button(`${bookmarkIcon} Câu hỏi đã lưu · ${numberFormat.format(savedQuestions.size)}`, "saved", "secondary")} ${button("Daily Quiz", "daily")}</div>
     </section>`;
 }
 

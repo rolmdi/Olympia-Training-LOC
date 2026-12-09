@@ -272,3 +272,18 @@ dialog p { color: var(--muted); line-height: 1.55; margin-bottom: 19px; }
 #tutor-form button { justify-self: start; }
 #tutor-form button:disabled { opacity: .55; }
 #tutor-privacy { font-size: .85rem; }
+
+.saved-entry { display: flex; flex-wrap: wrap; gap: 10px; }
+body[data-daily="true"] .site-header { display: none; }
+.daily-quiz { display: grid; gap: 14px; line-height: 1.55; }
+.daily-quiz > .button { justify-self: start; }
+.daily-meta { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.daily-meta > * { background: var(--accent-bg); border-radius: 8px; padding: 6px 10px; }
+#daily-clock { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--accent); }
+.daily-notice { color: #8a420b; background: #fff4df; border-radius: 8px; padding: 10px; }
+.daily-hint { color: var(--muted); font-size: .875rem; }
+.daily-standings { margin-top: 18px; }
+.daily-standings h2 { margin-bottom: 8px; }
+.daily-standings ol { padding-inline-start: 26px; }
+.daily-standings li { margin-top: 8px; }
+.daily-standings li strong { margin-inline-start: 12px; }
