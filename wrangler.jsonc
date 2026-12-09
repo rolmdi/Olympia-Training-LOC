@@ -1,16 +1,18 @@
 {
+  "$schema": "node_modules/wrangler/config-schema.json",
   "name": "olympia-training-loc",
-  "main": "./worker/cloudflare.mjs",
-  "compatibility_date": "2026-12-08",
+  "main": "dist/cloudflare/worker.mjs",
+  "compatibility_date": "2026-12-09",
+  "workers_dev": true,
+  "keep_vars": true,
   "observability": {
     "enabled": true,
-    "traces": {
-      "enabled": true
-    }
+    "logs": { "enabled": true },
+    "traces": { "enabled": true }
   },
   "assets": {
-    "directory": "./dist",
     "binding": "ASSETS",
+    "directory": "dist/cloudflare/assets",
     "run_worker_first": ["/api/*"]
   },
   "d1_databases": [
@@ -18,7 +20,7 @@
       "binding": "DB",
       "database_name": "olympia-training-loc-db",
       "database_id": "9ae803ea-b9d9-417c-8705-1a94da01709a",
-      "migrations_dir": "./drizzle"
+      "migrations_dir": "drizzle"
     }
   ]
 }

@@ -1,6 +1,9 @@
 import { createHash } from "node:crypto";
-import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
+import { dirname } from "node:path";
+
+const cloudflare = process.argv.includes("--cloudflare");
 
 const assets = Object.fromEntries(await Promise.all([
   ["index.html", "text/html; charset=utf-8"],
@@ -8,7 +11,7 @@ const assets = Object.fromEntries(await Promise.all([
   ["app.js", "text/javascript; charset=utf-8"],
   ["questions.js", "text/javascript; charset=utf-8"],
   ["chemistry.js", "text/javascript; charset=utf-8"],
-  ["daily.js", "text/javascript; charset=utf-8"],
+  ...(!cloudflare ? [["daily.js", "text/javascript; charset=utf-8"]] : []),
   ["sound.js", "text/javascript; charset=utf-8"],
   ...["20Seconds", "CorrectAnswer", "CorrectFinish", "FinishTurn", "MainTime", "StartTurn", "WrongAnswer", "WrongFinish"]
     .map(name => [`audio/${name}.mp3`, "audio/mpeg"]),
@@ -27,17 +30,44 @@ for (const [path, asset] of Object.entries(assets)) {
   clientPaths.set(path.slice(1), publishedPath);
 }
 
-const html = Buffer.from(assets["/index.html"].base64, "base64").toString("utf8");
+let html = Buffer.from(assets["/index.html"].base64, "base64").toString("utf8");
+if (cloudflare) {
+  html = html.replace(/^[ \t]*<script src="\.\/daily\.js" defer><\/script>\n/m, "")
+    .replace(/^[ \t]*<main id="daily-panel"[^>]*><\/main>\n/m, "");
+}
 const publishedHtml = html.replace(/(\b(?:href|src)=")\.\/([^"?]+)(?:\?[^"]*)?"/g, (match, prefix, file) =>
   clientPaths.has(file) ? `${prefix}${clientPaths.get(file)}"` : match
 );
 assets["/index.html"].base64 = Buffer.from(publishedHtml).toString("base64");
 
+const handler = await readFile("worker/index.mjs", "utf8");
+const tutor = await readFile("worker/tutor.mjs", "utf8");
+if (cloudflare) {
+  const target = "dist/cloudflare";
+  await rm(target, { recursive: true, force: true });
+  for (const [publicPath, sourcePath] of Object.entries({
+    ...Object.fromEntries(Object.keys(assets).map(path => [path, path])),
+    ...assetAliases
+  })) {
+    const file = target + "/assets" + publicPath;
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, Buffer.from(assets[sourcePath].base64, "base64"));
+  }
+
+  const runtime = await readFile("worker/cloudflare-assets.mjs", "utf8");
+  await writeFile(target + "/worker.mjs", [
+    "const cloudflareBuild = true;",
+    "const questionAssetPath = " + JSON.stringify(clientPaths.get("questions.js")) + ";",
+    runtime,
+    tutor,
+    handler
+  ].join("\n"));
+  process.exit(0);
+}
+
 const sandbox = { window: {} };
 runInNewContext(await readFile("dist/questions.js", "utf8"), sandbox);
 const questionInfo = sandbox.window.QUESTION_BANK.map(({ q, a, p, e, questionId }) => ({ q, a, p, e, questionId }));
-const handler = await readFile("worker/index.mjs", "utf8");
-const tutor = await readFile("worker/tutor.mjs", "utf8");
 const daily = await readFile("worker/daily.mjs", "utf8");
 const dailyBank = JSON.parse(await readFile("worker/daily-bank.json", "utf8").catch(error => {
   if (error.code !== "ENOENT") throw error;
@@ -54,7 +84,9 @@ await mkdir("dist/.openai", { recursive: true });
 await writeFile("dist/server/index.js", [
   "const assets = new Map(Object.entries(" + JSON.stringify(assets) + "));",
   "const assetAliases = new Map(Object.entries(" + JSON.stringify(assetAliases) + "));",
+  "const cloudflareBuild = false;",
   "const questionInfo = " + JSON.stringify(questionInfo) + ";",
+  "const getQuestionByIndex = (_env, _url, index) => questionInfo[index];",
   "const privateDailySets = " + JSON.stringify(dailyBank) + ";",
   tutor,
   daily,

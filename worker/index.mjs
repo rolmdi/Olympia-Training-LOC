@@ -98,7 +98,13 @@ async function saveReport(request, env, url) {
   const { id, questionIndex, playerAnswer, awardedPoints } = body;
   const reason = body.reason.trim();
   const suggestion = body.suggestion.trim();
-  const question = questionInfo[questionIndex];
+  let question;
+  try {
+    question = await getQuestionByIndex(env, url, questionIndex);
+  } catch (error) {
+    console.error("Unable to load question bank", error?.name);
+    return json({ saved: false }, 503);
+  }
   if (!question || question.q !== body.question) return json({ saved: false }, 409);
   if (!reason || reason.length > 350 || suggestion.length > 600 || playerAnswer.length > 1000
       || (awardedPoints !== 0 && awardedPoints !== question.p)) {
@@ -128,11 +134,14 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/reports") return saveReport(request, env, url);
-    if (url.pathname === "/api/daily") return dailyQuiz(request, env, url);
+    if (url.pathname === "/api/daily") return cloudflareBuild
+      ? json({ error: "not_configured" }, 404)
+      : dailyQuiz(request, env, url);
     if (url.pathname === "/api/tutor") return answerWithTutor(request, env, url);
     if (!["GET", "HEAD"].includes(request.method)) {
       return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
     }
+    if (cloudflareBuild) return env.ASSETS.fetch(request);
     const contentPath = assetAliases.get(url.pathname);
     const asset = assets.get(contentPath ?? (url.pathname === "/" ? "/index.html" : url.pathname));
     if (!asset) return new Response("Không tìm thấy trang.", { status: 404 });
