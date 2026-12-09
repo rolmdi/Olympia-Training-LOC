@@ -5,6 +5,7 @@
   "compatibility_date": "2026-12-09",
   "workers_dev": true,
   "keep_vars": true,
+  "previews": {},
   "observability": {
     "enabled": true,
     "logs": { "enabled": true },
