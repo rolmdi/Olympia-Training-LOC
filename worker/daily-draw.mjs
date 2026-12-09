@@ -17,7 +17,7 @@ async function dailyCloudflareQuestions(env, url, day, create) {
   }
   const selected = await Promise.all(indexes.map(index => getQuestionByIndex(env, url, index)));
   const questions = selected.map(row => ({
-    q: row.q, s: row.s, field: row.field,
+    q: row.q, s: row.s, field: row.field, questionId: row.questionId,
     answers: [row.a, ...(row.alias ?? [])]
   }));
   await env.DB.prepare("INSERT INTO daily_question_sets (day, questions) VALUES (?, ?) ON CONFLICT DO NOTHING")

@@ -76,13 +76,27 @@ async function dailyQuiz(request, env, url) {
     if (attempt?.status === "active" && body.action === "answer") {
       questions = await getQuestions();
       if (!questions) return json({error:"no_questions"},503);
+      const question = questions[body.position];
       const answer = dailyAnswerText(body.answer);
-      const correct = Boolean(answer) && questions[body.position].answers.some(expected => dailyAnswerText(expected) === answer);
-      // Position guards against double submissions and concurrent retries.
-      await db.prepare("UPDATE daily_attempts SET position = position + 1, points = points + ?, " +
-        "status = CASE WHEN position + 1 = ? THEN 'finished' ELSE status END " +
-        "WHERE day = ? AND player = ? AND browser_id = ? AND status = 'active' AND deadline > ? AND position = ?")
-        .bind(correct ? 10 : 0, dailyQuestionCount, day, player, body.browserId, now, body.position).run();
+      const correct = Boolean(answer) && question.answers.some(expected => dailyAnswerText(expected) === answer);
+      const points = correct ? 10 : 0;
+      // The same guard protects the answer history and the score during concurrent retries.
+      const currentTurn = "WHERE day = ? AND player = ? AND browser_id = ? AND status = 'active' AND deadline > ? AND position = ?";
+      const turn = [day, player, body.browserId, now, body.position];
+      const update = db.prepare("UPDATE daily_attempts SET position = position + 1, points = points + ?, " +
+        "status = CASE WHEN position + 1 = ? THEN 'finished' ELSE status END " + currentTurn)
+        .bind(points, dailyQuestionCount, ...turn);
+      if (cloudflareBuild) {
+        const answerResult = correct ? "correct" : body.answer.trim() ? "incorrect" : "skipped";
+        const record = db.prepare("INSERT INTO daily_attempt_answers (day, player, position, question_id, subject, field, " +
+          "question, submitted_answer, correct_answer, answer_result, answer_points, submitted_at) " +
+          "SELECT day, player, position, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM daily_attempts " + currentTurn)
+          .bind(question.questionId ?? null, question.s ?? null, question.field ?? null, question.q, body.answer,
+            question.answers[0], answerResult, points, new Date(now).toISOString(), ...turn);
+        await db.batch([record, update]);
+      } else {
+        await update.run();
+      }
     }
     attempt = await find();
 
