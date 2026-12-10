@@ -155,20 +155,27 @@
   }
 
   function standings(data, shown) {
-    const picker = data.localAuth ? '<form id="daily-history-form" class="answer-form with-submit">' +
+    const picker = data.localAuth ? '<form id="daily-history-form" class="answer-form with-submit daily-rank-filter">' +
       '<label for="daily-history-day">Ngày thi</label><input id="daily-history-day" name="day" type="date" required value="' +
       safe(shown.day) + '" max="' + safe(data.day) + '">' +
       '<button class="button secondary" type="submit">Xem ngày này</button></form>' : "";
-    const myResult = shown.day === data.day ? "" : '<p>' +
+    const myResult = shown.day === data.day ? "" : '<p class="daily-rank-note">' +
       (shown.ownState === "finished" ? "Điểm của bạn ngày này " + shown.ownPoints + " / 100"
         : shown.ownState === "void" ? "Lượt của bạn ngày này đã bị hủy." : "Bạn chưa có lượt thi trong ngày này.") + '</p>';
     return '<section class="panel daily-standings"><h2>' +
       (shown.day === data.day ? 'Bảng thành tích hôm nay' : 'Bảng thành tích ngày ' + safe(shown.day.split("-").reverse().join("/"))) + '</h2>' +
-      picker + '<p>Tổng điểm của bạn qua các ngày <strong>' + data.total + '</strong></p>' + myResult +
-      (shown.leaderboard.length ? '<ol>' + shown.leaderboard.map(row =>
-        '<li><span>' + safe(row.username ?? row.code) + ((row.self ?? row.code === data.code) ? ' (Bạn)' : '') +
-        '</span><strong>' + row.points + ' điểm</strong></li>'
-      ).join("") + '</ol>' : '<p>Chưa có lượt thi hợp lệ đã hoàn thành.</p>') + '</section>';
+      picker + '<p class="daily-rank-total"><span>Tổng điểm của bạn qua các ngày</span><strong>' +
+      data.total + ' điểm</strong></p>' + myResult +
+      (shown.leaderboard.length ? '<ol class="daily-rank-list" role="list">' + shown.leaderboard.map((row, index) => {
+        const rank = index + 1;
+        const medal = ["🥇", "🥈", "🥉"][index];
+        const self = row.self ?? row.code === data.code;
+        return '<li class="daily-rank-row" data-rank="' + rank + '">' +
+          '<span class="daily-rank-place" role="img" aria-label="Hạng ' + rank + '">' + (medal ?? rank) + '</span>' +
+          '<span class="daily-rank-name">' + safe(row.username ?? row.code) +
+          (self ? ' <span class="daily-rank-self">Bạn</span>' : '') + '</span>' +
+          '<strong class="daily-rank-points">' + row.points + ' điểm</strong></li>';
+      }).join("") + '</ol>' : '<p class="daily-rank-note">Chưa có lượt thi hợp lệ đã hoàn thành.</p>') + '</section>';
   }
 
   function review(shown) {
