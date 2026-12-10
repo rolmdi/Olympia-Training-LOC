@@ -282,15 +282,15 @@
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
       const tierConfig = {
-        1: { spawn: 5, max: 75, size: 12, life: 0.72, speed: 1.5, blueTip: false },
-        2: { spawn: 9, max: 135, size: 17, life: 0.9, speed: 2.1, blueTip: false },
-        3: { spawn: 14, max: 200, size: 22, life: 1.08, speed: 2.75, blueTip: false },
-        4: { spawn: 21, max: 290, size: 28, life: 1.28, speed: 3.45, blueTip: true }
+        1: { spawn: 7, max: 110, size: 15, flameH: 36, life: 0.78, speed: 1.85, blueTip: false, burst: 22 },
+        2: { spawn: 12, max: 180, size: 20, flameH: 54, life: 0.96, speed: 2.5, blueTip: false, burst: 30 },
+        3: { spawn: 18, max: 260, size: 25, flameH: 74, life: 1.15, speed: 3.25, blueTip: false, burst: 38 },
+        4: { spawn: 26, max: 360, size: 31, flameH: 98, life: 1.34, speed: 4.1, blueTip: true, burst: 48 }
       };
 
       let tier = 0;
+      let prevStreak = 0;
       let width = 0;
       let height = 0;
       let particles = [];
@@ -305,6 +305,41 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
 
+      function spawnBurst(rect, cfg) {
+        const w = rect.width;
+        const h = rect.height;
+        for (let i = 0; i < cfg.burst; i++) {
+          const edge = Math.random();
+          let x, y, vx, vy;
+          if (edge < 0.52) {
+            x = rect.left + Math.random() * w;
+            y = rect.top + (Math.random() - 0.5) * 6;
+            vx = (Math.random() - 0.5) * 4.8;
+            vy = -(2.4 + Math.random() * cfg.speed * 1.45);
+          } else if (edge < 0.76) {
+            x = rect.left + (Math.random() - 0.5) * 6;
+            y = rect.top + Math.random() * h;
+            vx = -(1.6 + Math.random() * 3.4);
+            vy = -(1.4 + Math.random() * cfg.speed);
+          } else {
+            x = rect.right + (Math.random() - 0.5) * 6;
+            y = rect.top + Math.random() * h;
+            vx = 1.6 + Math.random() * 3.4;
+            vy = -(1.4 + Math.random() * cfg.speed);
+          }
+          particles.push({
+            x, y, vx, vy,
+            w: 3 + Math.random() * 3.2,
+            h: 8 + Math.random() * 10,
+            life: 0,
+            maxLife: 0.45 + Math.random() * 0.5,
+            kind: "spark",
+            sway: (Math.random() - 0.5) * 4,
+            blue: cfg.blueTip && Math.random() > 0.5
+          });
+        }
+      }
+
       function spawnPerimeter(rect, cfg) {
         const w = rect.width;
         const h = rect.height;
@@ -312,48 +347,79 @@
         for (let i = 0; i < cfg.spawn; i++) {
           if (particles.length >= cfg.max) break;
           const r = Math.random();
-          // Bias more flames onto the top & side edges so flames leap visibly around the frame
           let x, y, vx, vy;
-          const pos = Math.random() * (perim + w * 0.8);
-          if (pos < w * 1.8) {
+          const pos = Math.random() * (perim + w * 1.1);
+          if (pos < w * 2.1) {
             x = rect.left + Math.random() * w;
-            y = rect.top + (Math.random() - 0.3) * 4;
-            vx = (Math.random() - 0.5) * 1.1;
-            vy = -(cfg.speed * (0.85 + Math.random() * 0.7));
+            y = rect.top + (Math.random() - 0.35) * 6;
+            vx = (Math.random() - 0.5) * 1.3;
+            vy = -(cfg.speed * (0.9 + Math.random() * 0.75));
           } else {
-            const p = pos - w * 1.8;
+            const p = pos - w * 2.1;
             if (p < h) {
-              x = rect.left + (Math.random() - 0.6) * 4;
+              x = rect.left + (Math.random() - 0.7) * 6;
               y = rect.top + Math.random() * h;
-              vx = -(0.4 + Math.random() * 0.9);
-              vy = -(cfg.speed * (0.7 + Math.random() * 0.65));
+              vx = -(0.5 + Math.random() * 1.1);
+              vy = -(cfg.speed * (0.75 + Math.random() * 0.7));
             } else if (p < 2 * h) {
-              x = rect.right + (Math.random() - 0.4) * 4;
+              x = rect.right + (Math.random() - 0.3) * 6;
               y = rect.top + Math.random() * h;
-              vx = 0.4 + Math.random() * 0.9;
-              vy = -(cfg.speed * (0.7 + Math.random() * 0.65));
+              vx = 0.5 + Math.random() * 1.1;
+              vy = -(cfg.speed * (0.75 + Math.random() * 0.7));
             } else {
               x = rect.left + Math.random() * w;
-              y = rect.bottom + (Math.random() - 0.5) * 4;
-              vx = (Math.random() - 0.5) * 1.3;
-              vy = 0.25 + Math.random() * 0.4 - cfg.speed * 0.35;
+              y = rect.bottom + (Math.random() - 0.4) * 6;
+              vx = (Math.random() - 0.5) * 1.5;
+              vy = 0.25 + Math.random() * 0.5 - cfg.speed * 0.4;
             }
           }
-          const isSpark = r > 0.74;
+          const kind = r > 0.76 ? "spark" : r > 0.36 ? "tongue" : "glow";
           particles.push({
             x, y, vx, vy,
-            size: isSpark ? 2 + Math.random() * 2.5 : cfg.size * (0.55 + Math.random() * 0.65),
+            w: kind === "spark" ? 2.2 + Math.random() * 2.4 : cfg.size * (0.55 + Math.random() * 0.65),
+            h: kind === "tongue" ? cfg.flameH * (0.65 + Math.random() * 0.65) : cfg.size,
             life: 0,
-            maxLife: (isSpark ? 0.55 + Math.random() * 0.45 : cfg.life * (0.65 + Math.random() * 0.55)),
-            spark: isSpark,
-            blue: cfg.blueTip && isSpark && Math.random() > 0.55
+            maxLife: kind === "spark" ? 0.5 + Math.random() * 0.5 : cfg.life * (0.68 + Math.random() * 0.5),
+            kind,
+            sway: (Math.random() - 0.5) * 6,
+            blue: cfg.blueTip && (kind === "spark" || kind === "tongue") && Math.random() > 0.68
           });
         }
       }
 
+      function drawFlameTongue(p, t, alpha) {
+        const baseW = p.w * (1 - t * 0.55);
+        const h = p.h * (1 - t * 0.4);
+        const tilt = Math.sin(p.life * 16 + p.sway) * (6 + tier * 2.5);
+        const tipX = p.x + tilt;
+        const tipY = p.y - h;
+        const grad = ctx.createLinearGradient(p.x, p.y + 4, tipX, tipY);
+        if (p.blue) {
+          grad.addColorStop(0, `rgba(255, 250, 215, ${alpha * 0.95})`);
+          grad.addColorStop(0.5, `rgba(110, 210, 255, ${alpha * 0.78})`);
+          grad.addColorStop(1, "rgba(60, 140, 255, 0)");
+        } else if (tier >= 4) {
+          grad.addColorStop(0, `rgba(255, 252, 225, ${alpha})`);
+          grad.addColorStop(0.38, `rgba(255, 175, 40, ${alpha * 0.9})`);
+          grad.addColorStop(0.75, `rgba(235, 50, 25, ${alpha * 0.55})`);
+          grad.addColorStop(1, "rgba(180, 20, 20, 0)");
+        } else {
+          grad.addColorStop(0, `rgba(255, 232, 130, ${alpha * 0.95})`);
+          grad.addColorStop(0.45, `rgba(255, 110, 25, ${alpha * 0.8})`);
+          grad.addColorStop(1, "rgba(195, 25, 25, 0)");
+        }
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(p.x - baseW, p.y);
+        ctx.quadraticCurveTo(p.x - baseW * 0.9 + tilt * 0.35, p.y - h * 0.55, tipX, tipY);
+        ctx.quadraticCurveTo(p.x + baseW * 0.9 + tilt * 0.35, p.y - h * 0.55, p.x + baseW, p.y);
+        ctx.closePath();
+        ctx.fill();
+      }
+
       function tick() {
         rafId = 0;
-        if (!tier || reducedMotion || document.hidden || document.body.dataset.daily === "true") {
+        if (!tier || document.hidden || document.body.dataset.daily === "true") {
           ctx.clearRect(0, 0, width, height);
           particles.length = 0;
           return;
@@ -381,35 +447,29 @@
             continue;
           }
           const t = p.life / p.maxLife;
-          p.x += p.vx + Math.sin(p.life * 10 + i) * 0.35;
+          p.x += p.vx + Math.sin(p.life * 13 + i) * 0.55;
           p.y += p.vy;
-          p.vy -= 0.035;
+          p.vy -= 0.045;
 
-          const alpha = (1 - t) * (p.spark ? 0.92 : 0.48);
-          const radius = p.spark ? p.size * (1 - t * 0.45) : p.size * (1 - t * 0.55);
-          if (radius <= 0.3) continue;
-
-          if (p.blue) {
-            ctx.fillStyle = `rgba(120, 210, 255, ${alpha})`;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
-            ctx.fill();
-          } else if (p.spark) {
-            ctx.fillStyle = t < 0.35 ? `rgba(255, 244, 180, ${alpha})` : `rgba(255, 130, 35, ${alpha})`;
+          const alpha = (1 - t) * (p.kind === "spark" ? 0.95 : p.kind === "tongue" ? 0.68 : 0.42);
+          if (p.kind === "tongue") {
+            drawFlameTongue(p, t, alpha);
+          } else if (p.kind === "spark") {
+            const radius = p.w * (1 - t * 0.45);
+            if (radius <= 0.3) continue;
+            ctx.fillStyle = p.blue
+              ? `rgba(120, 215, 255, ${alpha})`
+              : t < 0.35 ? `rgba(255, 245, 185, ${alpha})` : `rgba(255, 125, 30, ${alpha})`;
             ctx.beginPath();
             ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
             ctx.fill();
           } else {
+            const radius = p.w * (1 - t * 0.5);
+            if (radius <= 0.4) continue;
             const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radius);
-            if (tier >= 4 && t < 0.25) {
-              grad.addColorStop(0, `rgba(255, 252, 225, ${alpha * 1.15})`);
-              grad.addColorStop(0.42, `rgba(255, 175, 45, ${alpha * 0.85})`);
-              grad.addColorStop(1, "rgba(220, 45, 20, 0)");
-            } else {
-              grad.addColorStop(0, `rgba(255, 232, 130, ${alpha})`);
-              grad.addColorStop(0.45, `rgba(255, 115, 24, ${alpha * 0.82})`);
-              grad.addColorStop(1, "rgba(195, 28, 28, 0)");
-            }
+            grad.addColorStop(0, `rgba(255, 232, 130, ${alpha})`);
+            grad.addColorStop(0.48, `rgba(255, 110, 22, ${alpha * 0.78})`);
+            grad.addColorStop(1, "rgba(195, 25, 25, 0)");
             ctx.fillStyle = grad;
             ctx.beginPath();
             ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
@@ -421,8 +481,15 @@
       }
 
       document.addEventListener("olympia:streak", event => {
-        tier = event.detail?.fireTier || 0;
-        if (!tier || reducedMotion) {
+        const streak = event.detail?.streak || 0;
+        const nextTier = event.detail?.fireTier || 0;
+        if (nextTier > 0 && streak > prevStreak) {
+          const panel = document.querySelector(".question-panel");
+          if (panel) spawnBurst(panel.getBoundingClientRect(), tierConfig[nextTier] || tierConfig[1]);
+        }
+        prevStreak = streak;
+        tier = nextTier;
+        if (!tier) {
           if (rafId) cancelAnimationFrame(rafId);
           rafId = 0;
           particles.length = 0;
@@ -432,7 +499,7 @@
         }
       });
       document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && tier && !reducedMotion && !rafId) {
+        if (!document.hidden && tier && !rafId) {
           rafId = requestAnimationFrame(tick);
         }
       });
