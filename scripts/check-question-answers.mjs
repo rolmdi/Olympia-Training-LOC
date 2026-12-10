@@ -17,9 +17,9 @@ function element(selector) {
 const context = createContext({
   document: {
     body: element("body"), querySelector: element, querySelectorAll: () => [],
-    addEventListener() {}
+    addEventListener() {}, dispatchEvent() {}
   },
-  window: {}, probes
+  CustomEvent, window: {}, probes
 });
 for (const asset of ["questions.js", "chemistry.js", "sound.js", "app.js"]) {
   runInContext(readFileSync(new URL(`../dist/${asset}`, import.meta.url), "utf8"), context, { filename: asset });

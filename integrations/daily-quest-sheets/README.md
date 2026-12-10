@@ -7,3 +7,5 @@
 5. Chạy hàm `caiDatDongBoDailyQuest` trong Apps Script và cấp quyền cho tài khoản Google của bạn. Hàm kiểm tra lần đồng bộ đầu rồi đặt lịch mỗi 5 phút. Có thể chạy `dongBoDailyQuest` để cập nhật ngay.
 
 Apps Script đồng bộ các lượt đã kết thúc của hôm nay và hôm qua theo giờ Việt Nam. Mỗi ngày được ghi vào tab riêng `Daily YYYY-MM-DD`. Dùng bản CSV trong README chính để xuất các ngày xa hơn. Khóa chỉ được dùng giữa Worker và Apps Script. Sheet chứa dữ liệu câu trả lời, nên chỉ chia sẻ với người cần xem kết quả.
+
+Cột **Số lần cảnh báo** hiển thị số lần đã ghi cho cả lượt, lặp lại trên mỗi dòng của lượt đó. Khi thay bằng bản Code.gs mới, có thể chạy `dongBoDailyQuest` để bổ sung cột vào tab hôm nay và hôm qua. Nếu cột mới đang có dữ liệu riêng, Apps Script sẽ báo lỗi để bạn có thể dời dữ liệu trước khi ghi.

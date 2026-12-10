@@ -5,7 +5,8 @@ const DAILY_QUEST_COLUMNS = [
   ["question", "Nội dung câu hỏi"], ["submitted_answer", "Người chơi trả lời"],
   ["correct_answer", "Đáp án chuẩn"], ["answer_result", "Kết quả"], ["answer_points", "Điểm chấm câu"],
   ["counted_points", "Điểm câu tính vào lượt"], ["attempt_points", "Tổng điểm lượt"],
-  ["attempt_status", "Trạng thái lượt"], ["submitted_at", "Giờ nộp (Việt Nam)"]
+  ["attempt_status", "Trạng thái lượt"], ["submitted_at", "Giờ nộp (Việt Nam)"],
+  ["incidents", "Số lần cảnh báo"]
 ];
 
 function caiDatDongBoDailyQuest() {
@@ -65,12 +66,22 @@ function dailyQuestFetchRows(endpoint, token, day) {
 }
 
 function dailyQuestWriteDay(spreadsheet, day, rows) {
+  if (rows.some(row => !Number.isInteger(row.incidents))) {
+    throw new Error("Bản Worker đang chạy chưa trả số lần cảnh báo.");
+  }
   const title = "Daily " + day;
   const sheet = spreadsheet.getSheetByName(title) || spreadsheet.insertSheet(title);
   const headers = DAILY_QUEST_COLUMNS.map(([, header]) => header);
   const width = headers.length;
-  if (sheet.getLastRow() && sheet.getRange(1, 1, 1, width).getDisplayValues()[0].some((value, i) => value !== headers[i])) {
-    throw new Error("Tab " + title + " có tiêu đề khác định dạng Daily Quest.");
+  const previousRows = sheet.getLastRow();
+  if (sheet.getMaxColumns() < width) sheet.insertColumnsAfter(sheet.getMaxColumns(), width - sheet.getMaxColumns());
+  if (previousRows) {
+    const existing = sheet.getRange(1, 1, 1, width).getDisplayValues()[0];
+    const hasPreviousHeaders = headers.slice(0, -1).every((header, i) => existing[i] === header);
+    const canAddWarnings = existing[width - 1] === "" && sheet.getRange(1, width, previousRows, 1).isBlank();
+    if (!hasPreviousHeaders || (existing[width - 1] !== headers[width - 1] && !canAddWarnings)) {
+      throw new Error("Tab " + title + " có tiêu đề khác định dạng Daily Quest.");
+    }
   }
   const statuses = {active: "Đang thi", finished: "Hoàn thành", void: "Đã hủy"};
   const grades = {correct: "Đúng", incorrect: "Sai", skipped: "Bỏ qua"};
@@ -81,7 +92,6 @@ function dailyQuestWriteDay(spreadsheet, day, rows) {
     if (key === "submitted_at" && value) value = Utilities.formatDate(new Date(value), DAILY_QUEST_TZ, "yyyy-MM-dd HH:mm:ss");
     return typeof value === "number" || value === "" ? value : "'" + value;
   }))];
-  const previousRows = sheet.getLastRow();
   while (values.length < previousRows) values.push(Array(width).fill(""));
   if (sheet.getMaxRows() < values.length) sheet.insertRowsAfter(sheet.getMaxRows(), values.length - sheet.getMaxRows());
   sheet.getRange(1, 1, values.length, width).setValues(values);

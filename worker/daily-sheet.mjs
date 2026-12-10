@@ -18,10 +18,15 @@ async function dailySheetResults(request, env, url) {
       !Number.isInteger(position) || position < 0 || position > dailyQuestionCount) return json({error: "invalid"}, 400);
   try {
     const count = 250;
-    const {results} = await env.DB.prepare("SELECT day, login_name, question_number, question_id, subject, field, question, " +
-      "submitted_answer, correct_answer, answer_result, answer_points, counted_points, attempt_points, attempt_status, submitted_at " +
-      "FROM daily_answer_overview WHERE day = ? AND attempt_status IN ('finished', 'void') " +
-      "AND (login_name, question_number) > (?, ?) ORDER BY login_name, question_number LIMIT ?")
+    const {results} = await env.DB.prepare(
+      "SELECT result.day, result.login_name, result.question_number, result.question_id, result.subject, result.field, " +
+      "result.question, result.submitted_answer, result.correct_answer, result.answer_result, result.answer_points, " +
+      "result.counted_points, result.attempt_points, result.attempt_status, result.submitted_at, attempt.incidents " +
+      "FROM daily_answer_overview result " +
+      "JOIN daily_accounts account ON account.login_name = result.login_name " +
+      "JOIN daily_attempts attempt ON attempt.day = result.day AND attempt.player = account.player " +
+      "WHERE result.day = ? AND result.attempt_status IN ('finished', 'void') " +
+      "AND (result.login_name, result.question_number) > (?, ?) ORDER BY result.login_name, result.question_number LIMIT ?")
       .bind(day, login, position, count + 1).all();
     const next = results.length > count ? results[count - 1] : null;
     return json({
