@@ -645,20 +645,30 @@ function responsePanel() {
     </div>`;
 }
 
+function warmupStreak() {
+  if (state.mode !== "warmup") return 0;
+  let count = 0;
+  for (let i = state.results.length - 1; i >= 0 && state.results[i].correct; i--) count++;
+  return count;
+}
+
 function round({ focus = true } = {}) {
   const question = state.questions[state.index];
   const subject = questionSubject(question);
   const waiting = state.view === "waiting";
+  const streak = warmupStreak();
+  const fireTier = streak >= 10 ? 4 : streak >= 7 ? 3 : streak >= 5 ? 2 : streak >= 3 ? 1 : 0;
   app.innerHTML = `<section class="stage">
     ${button("Rời lượt", "home", "quiet")}
     ${stageHead("Đang luyện tập", true)}
     ${roundProgress()}
-    <div class="panel question-panel" data-phase="${state.view}">
+    <div class="panel question-panel" data-phase="${state.view}" data-streak="${streak}" data-fire="${fireTier}">
       <div class="timer-track" aria-hidden="true"><div class="timer-fill"></div></div>
       <div class="question-top">
         <div class="question-markers">
           <span class="tag">${state.mode === "warmup" ? `Câu ${state.index + 1}` : `${question.p} điểm`}</span>
           ${waiting ? "" : `<span>${safe(subject)}</span>`}
+          ${streak >= 3 ? `<span class="streak-badge" data-fire="${fireTier}">🔥 Chuỗi ${streak}</span>` : ""}
         </div>
         <div class="clock" id="clock">
           <span class="clock-label">${clockLabels[state.view]}</span>
@@ -674,6 +684,7 @@ function round({ focus = true } = {}) {
     app.querySelector(target).focus({ preventScroll: true });
   }
   updateClock();
+  document.dispatchEvent(new CustomEvent("olympia:streak", { detail: { streak, fireTier } }));
 }
 
 function reviewItem(result, index) {
@@ -723,6 +734,9 @@ function render({ focus = true } = {}) {
   });
   const views = { home, setup, waiting: round, reading: round, play: round, feedback: round, summary, saved: savedLibrary, practice: practiceRound, practiceSummary };
   views[state.view]({ focus });
+  if (!["waiting", "reading", "play", "feedback"].includes(state.view)) {
+    document.dispatchEvent(new CustomEvent("olympia:streak", { detail: { streak: 0, fireTier: 0 } }));
+  }
   if (focus && ["home", "setup", "summary", "saved", "practiceSummary"].includes(state.view)) focusHeading();
 }
 
