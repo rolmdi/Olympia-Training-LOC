@@ -18,6 +18,7 @@
   <script src="./daily.js" defer></script>
 </head>
 <body data-mode="home">
+  <canvas id="bg-canvas" class="bg-canvas" aria-hidden="true"></canvas>
   <canvas id="snow-canvas" class="snow-canvas" aria-hidden="true"></canvas>
   <canvas id="fire-canvas" class="fire-canvas" aria-hidden="true"></canvas>
   <header class="site-header">
@@ -61,46 +62,185 @@
   <main id="app" class="container"></main>
   <main id="daily-panel" class="container" hidden></main>
   <div class="lhp-skyline" aria-hidden="true">
-    <svg viewBox="0 0 1200 116" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="0 0 1200 185" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <linearGradient id="skylineFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#0d3158"/>
+        <radialGradient id="towerHalo" cx="50%" cy="42%" r="45%">
+          <stop offset="0%" stop-color="#ffd984" stop-opacity="0.22"/>
+          <stop offset="55%" stop-color="#3c82c7" stop-opacity="0.1"/>
+          <stop offset="100%" stop-color="#071b33" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="campusWall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#173e6a"/>
+          <stop offset="100%" stop-color="#0a203b"/>
+        </linearGradient>
+        <linearGradient id="towerWall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1d4b7d"/>
+          <stop offset="100%" stop-color="#0c2645"/>
+        </linearGradient>
+        <linearGradient id="indochineRoof" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#a8303e"/>
+          <stop offset="100%" stop-color="#5d1723"/>
+        </linearGradient>
+        <linearGradient id="archWarm" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffebb3" stop-opacity="0.95"/>
+          <stop offset="100%" stop-color="#f2a93b" stop-opacity="0.52"/>
+        </linearGradient>
+        <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#103457" stop-opacity="0.72"/>
+          <stop offset="100%" stop-color="#091f38"/>
+        </linearGradient>
+        <linearGradient id="hillMid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0d2a49"/>
+          <stop offset="100%" stop-color="#07192f"/>
+        </linearGradient>
+        <linearGradient id="hillFront" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0a223d"/>
           <stop offset="100%" stop-color="#06162b"/>
         </linearGradient>
-        <linearGradient id="archGlow" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#ffe7a3" stop-opacity="0.92"/>
-          <stop offset="100%" stop-color="#f6c453" stop-opacity="0.48"/>
-        </linearGradient>
       </defs>
-      <!-- Snow-dusted Christmas pine trees (left) -->
-      <path d="M58 116 L80 58 L70 58 L88 32 L78 32 L94 12 L110 32 L100 32 L118 58 L108 58 L130 116 Z" fill="#124a38"/>
-      <path d="M84 26 L94 12 L104 26 L99 24 L94 27 L89 24 Z" fill="#e8f3ff" fill-opacity="0.85"/>
-      <path d="M138 116 L155 72 L147 72 L162 50 L154 50 L168 32 L182 50 L174 50 L189 72 L181 72 L198 116 Z" fill="#0f3e30"/>
-      <!-- LHP TP.HCM French-Indochine facade silhouette -->
-      <path d="M240 116 L240 56 L254 48 L455 48 L478 28 L600 12 L722 28 L745 48 L946 48 L960 56 L960 116 Z" fill="url(#skylineFill)" stroke="#3e6ea3" stroke-opacity="0.45" stroke-width="1"/>
-      <!-- Crimson & gold pediment roof -->
-      <path d="M475 48 L600 16 L725 48 Z" fill="#8b2030" fill-opacity="0.72"/>
-      <circle cx="600" cy="33" r="6" fill="#ffd984"/>
-      <!-- Glowing Christmas star above central gable -->
-      <path d="M600 1 L603 7 L609.5 7.8 L604.6 12.2 L606 18.6 L600 15.2 L594 18.6 L595.4 12.2 L590.5 7.8 L597 7 Z" fill="#ffe699"/>
-      <!-- Warm lantern-lit arched colonnade -->
-      <g fill="url(#archGlow)">
-        <path d="M272 116 V74 a15 15 0 0 1 30 0 V116 Z"/>
-        <path d="M324 116 V74 a15 15 0 0 1 30 0 V116 Z"/>
-        <path d="M376 116 V74 a15 15 0 0 1 30 0 V116 Z"/>
-        <path d="M428 116 V74 a15 15 0 0 1 30 0 V116 Z"/>
-        <path d="M510 116 V68 a22 22 0 0 1 44 0 V116 Z"/>
-        <path d="M576 116 V64 a24 24 0 0 1 48 0 V116 Z"/>
-        <path d="M646 116 V68 a22 22 0 0 1 44 0 V116 Z"/>
-        <path d="M742 116 V74 a15 15 0 0 1 30 0 V116 Z"/>
-        <path d="M794 116 V74 a15 15 0 0 1 30 0 V116 Z"/>
-        <path d="M846 116 V74 a15 15 0 0 1 30 0 V116 Z"/>
-        <path d="M898 116 V74 a15 15 0 0 1 30 0 V116 Z"/>
+
+      <!-- Soft twilight aura behind the LHP Clock Tower -->
+      <ellipse cx="600" cy="78" rx="340" ry="74" fill="url(#towerHalo)"/>
+
+      <!-- Distant sweeping winter hill -->
+      <path d="M0 156 C210 122 420 142 600 148 C780 154 980 120 1200 146 L1200 185 L0 185 Z" fill="url(#hillBack)"/>
+
+      <!-- Left & Right Two-Story Indochine Wings of THPT Chuyên Lê Hồng Phong -->
+      <g>
+        <!-- Wing walls -->
+        <path d="M250 172 V102 H565 V172 Z" fill="url(#campusWall)" stroke="#3d6fa3" stroke-opacity="0.4" stroke-width="1"/>
+        <path d="M635 172 V102 H950 V172 Z" fill="url(#campusWall)" stroke="#3d6fa3" stroke-opacity="0.4" stroke-width="1"/>
+        <!-- Gently curved Indochine hipped roofs on left & right wings -->
+        <path d="M240 104 Q395 92 566 98 L556 84 Q398 79 262 88 Z" fill="url(#indochineRoof)"/>
+        <path d="M262 88 Q398 79 556 84" fill="none" stroke="#dceeff" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M634 98 Q805 92 960 104 L938 88 Q802 79 644 84 Z" fill="url(#indochineRoof)"/>
+        <path d="M644 84 Q802 79 938 88" fill="none" stroke="#dceeff" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round"/>
+        <!-- Cornice molding separating 1st and 2nd floor -->
+        <line x1="252" y1="127" x2="564" y2="127" stroke="#6aa0d6" stroke-opacity="0.32" stroke-width="1.2"/>
+        <line x1="636" y1="127" x2="948" y2="127" stroke="#6aa0d6" stroke-opacity="0.32" stroke-width="1.2"/>
+
+        <!-- Upper floor curved arched windows (Left & Right) -->
+        <g fill="url(#archWarm)" opacity="0.82">
+          <path d="M276 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
+          <path d="M312 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
+          <path d="M348 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
+          <path d="M384 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
+          <path d="M420 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
+          <path d="M456 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
+          <path d="M492 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
+          <path d="M528 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
+          <path d="M656 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
+          <path d="M692 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
+          <path d="M728 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
+          <path d="M764 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
+          <path d="M800 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
+          <path d="M836 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
+          <path d="M872 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
+          <path d="M908 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
+        </g>
+
+        <!-- Ground floor tall arched colonnade (Left & Right) -->
+        <g fill="url(#archWarm)">
+          <path d="M274 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
+          <path d="M310 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
+          <path d="M346 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
+          <path d="M382 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
+          <path d="M418 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
+          <path d="M454 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
+          <path d="M490 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
+          <path d="M526 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
+          <path d="M654 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
+          <path d="M690 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
+          <path d="M726 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
+          <path d="M762 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
+          <path d="M798 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
+          <path d="M834 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
+          <path d="M870 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
+          <path d="M906 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
+        </g>
       </g>
-      <!-- Snow-dusted Christmas pine trees (right) -->
-      <path d="M1002 116 L1019 72 L1011 72 L1026 50 L1018 50 L1032 32 L1046 50 L1038 50 L1053 72 L1045 72 L1062 116 Z" fill="#0f3e30"/>
-      <path d="M1070 116 L1092 58 L1082 58 L1100 32 L1090 32 L1106 12 L1122 32 L1112 32 L1130 58 L1120 58 L1142 116 Z" fill="#124a38"/>
-      <path d="M1096 26 L1106 12 L1116 26 L1111 24 L1106 27 L1101 24 Z" fill="#e8f3ff" fill-opacity="0.85"/>
+
+      <!-- Iconic Central Clock Tower of THPT Chuyên Lê Hồng Phong (Ernest Hébrard Indochine style) -->
+      <g>
+        <!-- Tower main body -->
+        <path d="M562 174 V60 H638 V174 Z" fill="url(#towerWall)" stroke="#558cc4" stroke-opacity="0.5" stroke-width="1.1"/>
+        <!-- Side pilasters / buttresses -->
+        <rect x="562" y="60" width="8" height="112" fill="#23578f" fill-opacity="0.45"/>
+        <rect x="630" y="60" width="8" height="112" fill="#23578f" fill-opacity="0.45"/>
+
+        <!-- Lower sweeping Indochine eave roof -->
+        <path d="M548 63 Q572 56 578 46 H622 Q628 56 652 63 Q600 58 548 63 Z" fill="url(#indochineRoof)"/>
+        <path d="M548 63 Q572 56 578 46 H622 Q628 56 652 63" fill="none" stroke="#e6f2ff" stroke-opacity="0.65" stroke-width="1.3" stroke-linecap="round"/>
+
+        <!-- Upper belfry tier -->
+        <rect x="577" y="34" width="46" height="14" fill="#17416e" stroke="#558cc4" stroke-opacity="0.45" stroke-width="1"/>
+        <path d="M585 45 V39 a4 4 0 0 1 8 0 V45 Z" fill="#ffd984" fill-opacity="0.85"/>
+        <path d="M596 45 V38 a4 4 0 0 1 8 0 V45 Z" fill="#ffd984" fill-opacity="0.95"/>
+        <path d="M607 45 V39 a4 4 0 0 1 8 0 V45 Z" fill="#ffd984" fill-opacity="0.85"/>
+
+        <!-- Upper sweeping pagoda-style pitched roof & spire -->
+        <path d="M566 36 Q586 30 600 18 Q614 30 634 36 Q600 32 566 36 Z" fill="url(#indochineRoof)"/>
+        <path d="M566 36 Q586 30 600 18 Q614 30 634 36" fill="none" stroke="#eef6ff" stroke-opacity="0.72" stroke-width="1.4" stroke-linecap="round"/>
+        <line x1="600" y1="18" x2="600" y2="9" stroke="#f6c453" stroke-width="2" stroke-linecap="round"/>
+        <!-- Glowing Christmas star atop spire -->
+        <path d="M600 0 L602.2 4.8 L607.4 5.4 L603.5 8.9 L604.6 14 L600 11.4 L595.4 14 L596.5 8.9 L592.6 5.4 L597.8 4.8 Z" fill="#ffe89e"/>
+
+        <!-- Glowing Round Clock Face with Live Clock Hands -->
+        <circle cx="600" cy="81" r="14.5" fill="#fff7dd" stroke="#f6c453" stroke-width="2.2"/>
+        <circle cx="600" cy="81" r="11.5" fill="none" stroke="#b58324" stroke-opacity="0.4" stroke-width="0.9"/>
+        <g stroke="#07264a" stroke-linecap="round">
+          <line x1="600" y1="69" x2="600" y2="71.2" stroke-width="1.2"/>
+          <line x1="612" y1="81" x2="609.8" y2="81" stroke-width="1.2"/>
+          <line x1="600" y1="93" x2="600" y2="90.8" stroke-width="1.2"/>
+          <line x1="588" y1="81" x2="590.2" y2="81" stroke-width="1.2"/>
+          <line id="lhp-hour-hand" x1="600" y1="81" x2="600" y2="74" stroke-width="2"/>
+          <line id="lhp-min-hand" x1="600" y1="81" x2="606.5" y2="76.5" stroke-width="1.4"/>
+        </g>
+        <circle cx="600" cy="81" r="1.7" fill="#b42334"/>
+
+        <!-- Twin slender tower windows below the clock -->
+        <path d="M582 126 V107 a6 6 0 0 1 12 0 V126 Z" fill="url(#archWarm)"/>
+        <path d="M606 126 V107 a6 6 0 0 1 12 0 V126 Z" fill="url(#archWarm)"/>
+
+        <!-- Grand central arched entrance portico -->
+        <path d="M578 172 V142 a22 22 0 0 1 44 0 V172 Z" fill="#102d4f" stroke="#f6c453" stroke-opacity="0.55" stroke-width="1.2"/>
+        <path d="M584 172 V145 a16 16 0 0 1 32 0 V172 Z" fill="url(#archWarm)"/>
+      </g>
+
+      <!-- Mid-ground curved snow hills -->
+      <path d="M0 164 C180 144 380 168 600 164 C820 160 1015 142 1200 162 L1200 185 L0 185 Z" fill="url(#hillMid)"/>
+
+      <!-- Smooth curved snow-dusted Christmas pines (Left) -->
+      <g>
+        <path d="M88 168 C78 158 64 156 54 156 C67 144 74 134 78 128 C68 127 60 126 54 126 C68 115 76 105 81 96 C73 96 68 95 63 94 C76 82 84 68 88 54 C92 68 100 82 113 94 C108 95 103 96 95 96 C100 105 108 115 122 126 C116 126 108 127 98 128 C102 134 109 144 122 156 C112 156 98 158 88 168 Z" fill="#114b38"/>
+        <path d="M77 74 Q88 64 99 74 Q88 70 77 74 Z" fill="#eaf5ff" fill-opacity="0.72"/>
+        <circle class="skyline-ornament" cx="80" cy="108" r="2.3" fill="#ffd984"/>
+        <circle class="skyline-ornament" cx="96" cy="122" r="2.3" fill="#ff6b7a"/>
+        <circle class="skyline-ornament" cx="74" cy="140" r="2.5" fill="#7cd4ff"/>
+        <circle class="skyline-ornament" cx="102" cy="148" r="2.3" fill="#ffd984"/>
+        <!-- Second curved pine -->
+        <path d="M168 166 C160 158 148 157 141 157 C152 146 158 137 161 132 C153 131 147 130 142 130 C154 120 160 112 164 104 C157 104 153 103 149 102 C159 92 165 80 168 68 C171 80 177 92 187 102 C183 103 179 104 172 104 C176 112 182 120 194 130 C189 130 183 131 175 132 C178 137 184 146 195 157 C188 157 176 158 168 166 Z" fill="#0d3c2d"/>
+        <circle class="skyline-ornament" cx="163" cy="116" r="2" fill="#ff6b7a"/>
+        <circle class="skyline-ornament" cx="174" cy="138" r="2.2" fill="#ffd984"/>
+      </g>
+
+      <!-- Smooth curved snow-dusted Christmas pines (Right) -->
+      <g>
+        <path d="M1032 166 C1024 158 1012 157 1005 157 C1016 146 1022 137 1025 132 C1017 131 1011 130 1006 130 C1018 120 1024 112 1028 104 C1021 104 1017 103 1013 102 C1023 92 1029 80 1032 68 C1035 80 1041 92 1051 102 C1047 103 1043 104 1036 104 C1040 112 1046 120 1058 130 C1053 130 1047 131 1039 132 C1042 137 1048 146 1059 157 C1052 157 1040 158 1032 166 Z" fill="#0d3c2d"/>
+        <circle class="skyline-ornament" cx="1028" cy="116" r="2" fill="#7cd4ff"/>
+        <circle class="skyline-ornament" cx="1038" cy="138" r="2.2" fill="#ffd984"/>
+        <!-- Second curved pine -->
+        <path d="M1112 168 C1102 158 1088 156 1078 156 C1091 144 1098 134 1102 128 C1092 127 1084 126 1078 126 C1092 115 1100 105 1105 96 C1097 96 1092 95 1087 94 C1100 82 1108 68 1112 54 C1116 68 1124 82 1137 94 C1132 95 1127 96 1119 96 C1124 105 1132 115 1146 126 C1140 126 1132 127 1122 128 C1126 134 1133 144 1146 156 C1136 156 1122 158 1112 168 Z" fill="#114b38"/>
+        <path d="M1101 74 Q1112 64 1123 74 Q1112 70 1101 74 Z" fill="#eaf5ff" fill-opacity="0.72"/>
+        <circle class="skyline-ornament" cx="1104" cy="108" r="2.3" fill="#ff6b7a"/>
+        <circle class="skyline-ornament" cx="1120" cy="122" r="2.3" fill="#ffd984"/>
+        <circle class="skyline-ornament" cx="1098" cy="142" r="2.4" fill="#ffd984"/>
+        <circle class="skyline-ornament" cx="1124" cy="148" r="2.3" fill="#7cd4ff"/>
+      </g>
+
+      <!-- Foreground velvety curved snow drift sweeping smoothly into footer -->
+      <path d="M0 172 C240 156 460 180 680 170 C900 160 1050 178 1200 168 L1200 185 L0 185 Z" fill="url(#hillFront)"/>
+      <path d="M0 172 C240 156 460 180 680 170 C900 160 1050 178 1200 168" fill="none" stroke="#cfe8ff" stroke-opacity="0.28" stroke-width="1.5"/>
     </svg>
   </div>
   <footer class="site-footer">
@@ -505,6 +645,181 @@
       });
       window.addEventListener("resize", resize);
       resize();
+    })();
+  </script>
+  <script>
+    (() => {
+      const canvas = document.getElementById("bg-canvas");
+      const ctx = canvas?.getContext("2d");
+      let width = 0;
+      let height = 0;
+      let time = 0;
+      let rafId = 0;
+      let stars = [];
+      let orbs = [];
+      let shootingStar = null;
+      let nextShoot = 2.4;
+
+      function initSky() {
+        const starCount = width < 640 ? 42 : 76;
+        stars = Array.from({ length: starCount }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height * 0.78,
+          r: 0.7 + Math.random() * 1.45,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.8 + Math.random() * 1.8,
+          gold: Math.random() > 0.75
+        }));
+        const orbCount = width < 640 ? 10 : 18;
+        orbs = Array.from({ length: orbCount }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: 18 + Math.random() * 44,
+          vx: (Math.random() - 0.5) * 0.22,
+          vy: -0.08 - Math.random() * 0.18,
+          phase: Math.random() * Math.PI * 2,
+          hue: Math.random() > 0.55 ? "246, 196, 83" : Math.random() > 0.45 ? "94, 181, 255" : "46, 196, 146",
+          alpha: 0.03 + Math.random() * 0.045
+        }));
+      }
+
+      function resize() {
+        if (!canvas || !ctx) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (!stars.length) initSky();
+      }
+
+      function drawAurora(baseY, amp, freq, phaseShift, colorTop, colorMid, thickness) {
+        const grad = ctx.createLinearGradient(0, baseY - thickness, 0, baseY + thickness);
+        grad.addColorStop(0, "rgba(0,0,0,0)");
+        grad.addColorStop(0.45, colorTop);
+        grad.addColorStop(0.7, colorMid);
+        grad.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        const step = Math.max(40, width / 18);
+        ctx.moveTo(0, baseY + thickness);
+        for (let x = 0; x <= width + step; x += step) {
+          const y = baseY + Math.sin(x * freq + time * 0.45 + phaseShift) * amp + Math.cos(x * freq * 0.6 - time * 0.3) * (amp * 0.5);
+          ctx.lineTo(x, y - thickness * 0.5);
+        }
+        for (let x = width + step; x >= 0; x -= step) {
+          const y = baseY + Math.sin(x * freq + time * 0.45 + phaseShift) * amp + Math.cos(x * freq * 0.6 - time * 0.3) * (amp * 0.5);
+          ctx.lineTo(x, y + thickness * 0.55);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function tick() {
+        rafId = 0;
+        if (!canvas || !ctx || document.hidden) return;
+        const dt = 0.016;
+        time += dt;
+        ctx.clearRect(0, 0, width, height);
+
+        // Undulating aurora waves across the winter sky
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        drawAurora(height * 0.18, 28, 0.0032, 0, "rgba(38, 198, 146, 0.09)", "rgba(86, 178, 255, 0.05)", 110);
+        drawAurora(height * 0.28, 34, 0.0026, 2.1, "rgba(74, 156, 255, 0.08)", "rgba(246, 196, 83, 0.04)", 125);
+        drawAurora(height * 0.12, 22, 0.004, 4.2, "rgba(246, 196, 83, 0.055)", "rgba(42, 168, 126, 0.04)", 85);
+
+        // Twinkling stars
+        for (const s of stars) {
+          const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * s.speed + s.phase));
+          ctx.fillStyle = s.gold ? `rgba(255, 232, 165, ${tw})` : `rgba(226, 242, 255, ${tw})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r * (0.85 + tw * 0.25), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Drifting warm bokeh orbs
+        for (const o of orbs) {
+          o.x += o.vx + Math.sin(time * 0.4 + o.phase) * 0.15;
+          o.y += o.vy;
+          if (o.y < -o.r * 2) {
+            o.y = height + o.r * 2;
+            o.x = Math.random() * width;
+          }
+          if (o.x < -o.r * 2) o.x = width + o.r * 2;
+          else if (o.x > width + o.r * 2) o.x = -o.r * 2;
+          const pulse = 0.75 + 0.25 * Math.sin(time * 0.9 + o.phase);
+          const g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, o.r);
+          g.addColorStop(0, `rgba(${o.hue}, ${o.alpha * pulse})`);
+          g.addColorStop(1, `rgba(${o.hue}, 0)`);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Occasional shooting star
+        nextShoot -= dt;
+        if (!shootingStar && nextShoot <= 0) {
+          shootingStar = {
+            x: width * (0.18 + Math.random() * 0.65),
+            y: height * (0.04 + Math.random() * 0.22),
+            vx: (Math.random() > 0.3 ? 1 : -1) * (8.5 + Math.random() * 4),
+            vy: 3.4 + Math.random() * 2.2,
+            life: 0,
+            maxLife: 0.75
+          };
+          nextShoot = 3.8 + Math.random() * 3.2;
+        }
+        if (shootingStar) {
+          const st = shootingStar;
+          st.life += dt;
+          st.x += st.vx;
+          st.y += st.vy;
+          const p = st.life / st.maxLife;
+          if (p >= 1) {
+            shootingStar = null;
+          } else {
+            const alpha = Math.sin(p * Math.PI);
+            const tailX = st.x - st.vx * 7;
+            const tailY = st.y - st.vy * 7;
+            const g = ctx.createLinearGradient(st.x, st.y, tailX, tailY);
+            g.addColorStop(0, `rgba(255, 248, 210, ${alpha})`);
+            g.addColorStop(1, "rgba(255, 248, 210, 0)");
+            ctx.strokeStyle = g;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(st.x, st.y);
+            ctx.lineTo(tailX, tailY);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function updateClockHands() {
+        const hourHand = document.getElementById("lhp-hour-hand");
+        const minHand = document.getElementById("lhp-min-hand");
+        if (!hourHand || !minHand) return;
+        const now = new Date();
+        const mins = now.getMinutes() + now.getSeconds() / 60;
+        const hrs = (now.getHours() % 12) + mins / 60;
+        hourHand.setAttribute("transform", `rotate(${(hrs * 30).toFixed(1)} 600 81)`);
+        minHand.setAttribute("transform", `rotate(${(mins * 6).toFixed(1)} 600 81)`);
+      }
+
+      if (canvas && ctx) {
+        document.addEventListener("visibilitychange", () => {
+          if (!document.hidden && !rafId) rafId = requestAnimationFrame(tick);
+        });
+        window.addEventListener("resize", resize);
+        resize();
+        rafId = requestAnimationFrame(tick);
+      }
+      updateClockHands();
+      setInterval(updateClockHands, 30000);
     })();
   </script>
 </body>
