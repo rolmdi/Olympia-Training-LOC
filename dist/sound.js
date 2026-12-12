@@ -165,10 +165,10 @@ const gameSound = (() => {
     playTrack();
   }
 
-  function startFinishAnswer(deadline, duration) {
+  function startFinishAnswer(deadline, duration, revealDelay) {
     stopNotes();
     stopRecording(effect);
-    timing = { name: recordings.finish.answer, started: deadline - duration, deadline, loop: false };
+    timing = { name: recordings.finish.answer, started: deadline - duration, deadline: deadline + revealDelay, loop: false };
     playTrack();
   }
 

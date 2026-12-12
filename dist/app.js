@@ -25,12 +25,14 @@ const warmupSeconds = 90;
 const warmupTime = warmupSeconds * 1000;
 const finishTime = 20000;
 const firstQuestionDelay = 8390;
+const revealDelay = 2000;
 const feedbackTime = 5000;
 const readingWordsPerSecond = 6;
 const clockLabels = {
   waiting: "Hiện câu hỏi sau",
   reading: "Đọc đề",
   play: "Còn lại",
+  locked: "Công bố sau",
   feedback: "Tự động chuyển sau"
 };
 
@@ -53,7 +55,7 @@ const questionSubject = question => question.field ?? subjectNames[question.s] ?
 const state = {
   view: "home",
   mode: "warmup",
-  picks: [20, 20, 20],
+  picks: [],
   questions: [],
   results: [],
   score: 0,
@@ -71,7 +73,10 @@ const state = {
 const safe = value => String(value).replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[char]);
-const totalPackage = () => state.picks.reduce((sum, points) => sum + points, 0);
+const packageComplete = () => state.picks.length === 3 && state.picks.every(value => value === 20 || value === 30);
+const packageLabel = () => packageComplete()
+  ? state.picks.reduce((sum, points) => sum + points, 0) + " điểm"
+  : state.picks.filter(Boolean).length + "/3 câu đã chọn";
 const readingTime = question => Math.ceil(question.q.trim().split(/\s+/).length / readingWordsPerSecond) * 1000;
 const icon = mode => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${modes[mode].icon}</svg>`;
 const button = (label, action, style = "primary") => `<button class="button ${style}" type="button" data-action="${action}">${label}</button>`;
@@ -119,27 +124,36 @@ function questionTiers(points) {
   return groups.map(shuffle);
 }
 
-function orderQuestions(points) {
-  return questionTiers(points).flat();
-}
-
 function warmupQuestions() {
-  const ordered = orderQuestions(10);
-  const subjects = new Map();
-  const fields = new Map();
+  const ordered = questionTiers(10).flat();
+  const pools = { week: [], month: [], quarter: [] };
   for (const question of ordered) {
-    if (subjectGroups.has(question.s) && !subjects.has(question.s)) {
-      subjects.set(question.s, question);
-    } else if (question.s === "KHÁC" && question.field && fields.size < generalWarmupCount && !fields.has(question.field)) {
-      fields.set(question.field, question);
-    }
-    if (subjects.size === subjectGroups.size && fields.size === generalWarmupCount) break;
+    const episode = question.questionId?.split(" - ")[2];
+    if (/^\[\d{3}\]$/.test(episode)) pools.week.push(question);
+    else if (/^\[x\d{2}\]$/i.test(episode)) pools.month.push(question);
+    else if (/^\[xx\d\]$/i.test(episode)) pools.quarter.push(question);
   }
-  if (subjects.size !== subjectGroups.size || fields.size !== generalWarmupCount) return [];
 
-  const opening = shuffle([...subjects.values(), ...fields.values()]);
-  const openingQuestions = new Set(opening);
-  return opening.concat(ordered.filter(question => !openingQuestions.has(question)));
+  // Shuffle the subject slots independently of the episode difficulty.
+  const slots = shuffle([...subjectGroups.keys(), ...Array(generalWarmupCount).fill("KHÁC")]);
+  const fields = new Set();
+  const used = new Set();
+  for (let position = 1; position < 20; position++) {
+    const pool = position <= 7 ? pools.week : position < 15 ? pools.month : pools.quarter;
+    const subject = slots[position - 1];
+    const eligible = question => {
+      if (used.has(question)) return false;
+      if (!subject) return true;
+      if (question.s !== subject) return false;
+      return subject !== "KHÁC" || (question.field && !fields.has(question.field));
+    };
+    // Older partial banks may lack a subject at one level.
+    const next = pool.find(eligible) ?? ordered.find(eligible);
+    if (!next) break;
+    used.add(next);
+    if (next.field) fields.add(next.field);
+  }
+  return [...used, ...ordered.filter(question => !used.has(question))];
 }
 
 function finishCandidates(points, slots) {
@@ -550,7 +564,7 @@ function home() {
         </button>
         <button class="mode-link" data-action="finish">
           ${icon("finish")}
-          <span>Về đích<small>3 câu · 20 hoặc 30 điểm mỗi câu</small></span>
+          <span>Về đích<small>3 câu · Chọn gói sau khi vào thi</small></span>
         </button>
         <button class="saved-link" data-action="saved">
           ${bookmarkIcon} Câu hỏi đã lưu <strong>${numberFormat.format(savedQuestions.size)}</strong>
@@ -586,29 +600,29 @@ function packageControl(points, index) {
 
 function setup({ message = "" } = {}) {
   const warmup = state.mode === "warmup";
-  const enough = warmup ? byPoints.get(10).length > 0 : [20, 30].every(points =>
-    byPoints.get(points).length >= state.picks.filter(pick => pick === points).length);
+  const enough = warmup ? byPoints.get(10).length > 0 : [20, 30].some(points => byPoints.get(points).length);
   app.innerHTML = `<section class="stage">
     ${button("Trang chủ", "home", "quiet")}
     ${stageHead("Luyện tập")}
-    <div class="panel setup-card">
+    <div class="panel setup-card ${warmup ? "" : "package-stage"}">
     ${warmup ? `
       <h2>${warmupSeconds} giây Khởi động</h2>
       <ul class="instructions">
-        <li>Câu đầu tiên hiện ngay khi bạn bấm bắt đầu.</li>
+        <li>Tuần (1–7), tháng (8–14), quý (15–19). Từ câu 20, đề được chọn ngẫu nhiên.</li>
         <li>12 câu đầu trải đều 8 môn học và 4 lĩnh vực kiến thức chung.</li>
         <li>Nhấn Enter để nộp. Nếu ô trả lời trống, Enter sẽ bỏ qua câu.</li>
         <li>Đúng được 10 điểm. Sai hoặc bỏ qua được 0 điểm.</li>
       </ul>` : `
       <h2>Chọn gói câu hỏi</h2>
-      <p>Câu đầu xuất hiện khi nhạc mở đầu kết thúc. Thời gian đọc tính theo ${readingWordsPerSecond} từ/giây. Sau đó bạn có 20 giây để nhập và sửa đáp án.</p>
+      <p>Chọn 20 hoặc 30 điểm cho từng câu. Mỗi gói có cả KHTN và KHXH, tối đa một câu tính toán.</p>
       <div class="package">${state.picks.map(packageControl).join("")}</div>
-      <p>Tổng gói <strong class="package-total" id="package-total">${totalPackage()} điểm</strong></p>
-      <p>Mỗi gói có cả KHTN và KHXH, tối đa một câu tính toán.</p>`}
+      <p>Đọc đề ${readingWordsPerSecond} từ/giây · 20 giây trả lời · 2 giây chờ công bố</p>
+      <p class="package-status"><strong id="package-total" role="status">${packageLabel()}</strong></p>`}
     ${enough ? button(warmup ? "Bắt đầu" : "Xác nhận gói", "start") : '<p role="alert">Ngân hàng chưa có đủ câu cho lượt này.</p>'}
     ${message ? `<p role="alert">${safe(message)}</p>` : ""}
     </div>
   </section>`;
+  if (!warmup && enough) app.querySelector('[data-action="start"]').disabled = !packageComplete();
 }
 
 function roundProgress() {
@@ -630,6 +644,9 @@ function responsePanel() {
   const last = state.results.at(-1);
   const warmup = state.mode === "warmup";
   if (state.view === "waiting" || state.view === "reading") return "";
+  if (state.view === "locked") {
+    return `<div class="locked-answer" role="status">Đã chốt đáp án<strong>${safe(state.draft.trim() || "Không trả lời")}</strong></div>`;
+  }
   if (state.view === "feedback") {
     return `
       <div class="feedback" data-result="${last.correct ? "correct" : "wrong"}">
@@ -736,9 +753,9 @@ function render({ focus = true } = {}) {
     if (!libraryView && state.view !== "home" && nav.dataset.nav === state.mode) nav.setAttribute("aria-current", "page");
     else nav.removeAttribute("aria-current");
   });
-  const views = { home, setup, waiting: round, reading: round, play: round, feedback: round, summary, saved: savedLibrary, practice: practiceRound, practiceSummary };
+  const views = { home, setup, waiting: round, reading: round, play: round, locked: round, feedback: round, summary, saved: savedLibrary, practice: practiceRound, practiceSummary };
   views[state.view]({ focus });
-  if (!["waiting", "reading", "play", "feedback"].includes(state.view)) {
+  if (!["waiting", "reading", "play", "locked", "feedback"].includes(state.view)) {
     document.dispatchEvent(new CustomEvent("olympia:streak", { detail: { streak: 0, fireTier: 0 } }));
   }
   if (focus && ["home", "setup", "summary", "saved", "practiceSummary"].includes(state.view)) focusHeading();
@@ -799,14 +816,15 @@ function advanceClock() {
     case "reading":
       state.draft = "";
       startPhase("play", finishTime);
-      gameSound.startFinishAnswer(state.deadline, finishTime);
+      gameSound.startFinishAnswer(state.deadline, finishTime, revealDelay);
       break;
-    case "play": {
+    case "play":
       if (state.mode === "warmup") finishRound(`Hết ${warmupSeconds} giây`, "timeout");
-      else {
-        const input = state.draft.trim();
-        recordResult(input, input ? "answer" : "timeout");
-      }
+      else startPhase("locked", revealDelay);
+      break;
+    case "locked": {
+      const input = state.draft.trim();
+      recordResult(input, input ? "answer" : "timeout");
       break;
     }
     case "feedback":
@@ -819,6 +837,7 @@ function advanceClock() {
 
 function startRound() {
   const warmup = state.mode === "warmup";
+  if (!warmup && !packageComplete()) return;
   const questions = warmup ? warmupQuestions() : finishQuestions(state.picks);
   if (questions.length === 0) {
     setup({ message: "Ngân hàng chưa có đủ câu phù hợp với thể lệ của lượt này." });
@@ -885,6 +904,7 @@ function navigate(destination) {
   state.view = destination === "account" ? "home" : ["home", "saved"].includes(destination) ? destination : "setup";
   if (state.view === "setup") {
     state.mode = destination;
+    if (destination === "finish") state.picks = [null, null, null];
     gameSound.prepare(destination);
   }
   announcement.textContent = "";
@@ -952,7 +972,8 @@ app.addEventListener("change", event => {
   const { pick } = event.target.dataset;
   if (pick === undefined) return;
   state.picks[Number(pick)] = Number(event.target.value);
-  app.querySelector("#package-total").textContent = `${totalPackage()} điểm`;
+  app.querySelector("#package-total").textContent = packageLabel();
+  app.querySelector('[data-action="start"]').disabled = !packageComplete();
 });
 
 document.addEventListener("click", event => {
