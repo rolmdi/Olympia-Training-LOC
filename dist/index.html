@@ -247,6 +247,7 @@
     <div id="tutor-follow-up-answer" class="tutor-response" aria-live="polite" hidden></div>
   </dialog>
   <script>
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     (() => {
       const canvas = document.getElementById("snow-canvas");
       const toggle = document.getElementById("snow-toggle");
@@ -323,7 +324,7 @@
 
       function tick() {
         rafId = 0;
-        if (!enabled || document.hidden) return;
+        if (!enabled || document.hidden || reducedMotion.matches) return;
         ctx.clearRect(0, 0, width, height);
         for (let i = 0; i < flakes.length; i++) {
           const f = flakes[i];
@@ -356,7 +357,7 @@
         document.body.classList.toggle("winter", enabled);
         document.dispatchEvent(new Event("olympia:season"));
         canvas.hidden = !enabled;
-        if (!enabled) {
+        if (!enabled || reducedMotion.matches) {
           if (rafId) cancelAnimationFrame(rafId);
           rafId = 0;
           ctx.clearRect(0, 0, width, height);
@@ -365,6 +366,7 @@
         }
       }
 
+      reducedMotion.addEventListener("change", syncUI);
       toggle.addEventListener("click", () => {
         enabled = !enabled;
         try {
@@ -373,7 +375,7 @@
         syncUI();
       });
       document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && enabled && !rafId) rafId = requestAnimationFrame(tick);
+        if (!document.hidden && enabled && !reducedMotion.matches && !rafId) rafId = requestAnimationFrame(tick);
       });
       window.addEventListener("resize", resize);
       resize();
@@ -524,7 +526,7 @@
 
       function tick() {
         rafId = 0;
-        if (!tier || document.hidden || document.body.dataset.daily === "true") {
+        if (!tier || reducedMotion.matches || document.hidden || document.body.dataset.daily === "true") {
           ctx.clearRect(0, 0, width, height);
           particles.length = 0;
           return;
@@ -588,13 +590,17 @@
       document.addEventListener("olympia:streak", event => {
         const streak = event.detail?.streak || 0;
         const nextTier = event.detail?.fireTier || 0;
-        if (nextTier > 0 && streak > prevStreak) {
+        if (!reducedMotion.matches && nextTier > 0 && streak > prevStreak) {
           const panel = document.querySelector(".question-panel");
           if (panel) spawnBurst(panel.getBoundingClientRect(), tierConfig[nextTier] || tierConfig[1]);
         }
         prevStreak = streak;
         tier = nextTier;
-        if (!tier) {
+        syncFire();
+      });
+
+      function syncFire() {
+        if (!tier || reducedMotion.matches || document.hidden) {
           if (rafId) cancelAnimationFrame(rafId);
           rafId = 0;
           particles.length = 0;
@@ -602,12 +608,9 @@
         } else if (!rafId) {
           rafId = requestAnimationFrame(tick);
         }
-      });
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && tier && !rafId) {
-          rafId = requestAnimationFrame(tick);
-        }
-      });
+      }
+      reducedMotion.addEventListener("change", syncFire);
+      document.addEventListener("visibilitychange", syncFire);
       window.addEventListener("resize", resize);
       resize();
     })();
@@ -777,7 +780,7 @@
 
       if (canvas && ctx) {
         function syncSky() {
-          if (document.hidden || !document.body.classList.contains("winter")) {
+          if (document.hidden || reducedMotion.matches || !document.body.classList.contains("winter")) {
             cancelAnimationFrame(rafId);
             rafId = 0;
           } else if (!rafId) {
@@ -785,6 +788,7 @@
             rafId = requestAnimationFrame(tick);
           }
         }
+        reducedMotion.addEventListener("change", syncSky);
         document.addEventListener("visibilitychange", syncSky);
         document.addEventListener("olympia:season", syncSky);
         window.addEventListener("resize", resize);
