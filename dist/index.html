@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=13">
+  <link rel="stylesheet" href="./style.css?v=14">
   <script src="./questions.js?v=7" defer></script>
   <script src="./appeal-patches.js?v=1" defer></script>
   <script src="./chemistry.js?v=7" defer></script>
@@ -27,6 +27,7 @@
       <span>✦ Thời Phong - Le Hong Phong Olympia Club</span>
       <span class="festive-sep" aria-hidden="true">❄</span>
       <span>Giáng sinh an lành - Đỉnh núi vinh danh</span>
+      <button id="snow-motion" type="button" hidden>Bật tuyết rơi</button>
     </div>
     <div class="header-inner">
       <button class="brand" data-action="home" aria-label="Thời Phong - LHP Olympia Club, trang chủ">
@@ -166,8 +167,11 @@
       }).format();
       const december = vietnamMonth === "12";
       const preferenceKey = december ? "olympia-winter-december" : "olympia-winter";
+      const motionButton = document.getElementById("snow-motion");
+      let allowMotion = false;
       let enabled = december;
       try {
+        allowMotion = localStorage.getItem("olympia-snow-motion") === "on";
         const preference = localStorage.getItem(preferenceKey);
         if (preference !== null) enabled = preference === "on";
         else if (localStorage.getItem("olympia-snow") === "on") enabled = true;
@@ -225,26 +229,29 @@
         canvas.width = Math.floor(width * dpr);
         canvas.height = Math.floor(height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        if (!flakes.length) createFlakes();
+        createFlakes();
+        if (enabled && !rafId) tick();
       }
 
       function tick() {
         rafId = 0;
-        if (!enabled || document.hidden || reducedMotion.matches) return;
+        if (!enabled || document.hidden) return;
+        const falling = !reducedMotion.matches || allowMotion;
         ctx.clearRect(0, 0, width, height);
         for (let i = 0; i < flakes.length; i++) {
           const f = flakes[i];
-          f.phase += 0.016;
-          f.rot += f.rotSpeed;
-          f.y += f.vy;
-          f.x += f.vx + Math.sin(f.phase) * f.sway;
-          if (f.y > height + 12) {
-            flakes[i] = makeFlake(false);
-            continue;
+          if (falling) {
+            f.phase += 0.016;
+            f.rot += f.rotSpeed;
+            f.y += f.vy;
+            f.x += f.vx + Math.sin(f.phase) * f.sway;
+            if (f.y > height + 12) {
+              flakes[i] = makeFlake(false);
+              continue;
+            }
+            if (f.x > width + 12) f.x = -12;
+            else if (f.x < -12) f.x = width + 12;
           }
-          if (f.x > width + 12) f.x = -12;
-          else if (f.x < -12) f.x = width + 12;
-
           if (f.crystal) {
             drawCrystal(f.x, f.y, f.r, f.rot, f.alpha);
           } else {
@@ -254,7 +261,7 @@
             ctx.fill();
           }
         }
-        rafId = requestAnimationFrame(tick);
+        if (falling) rafId = requestAnimationFrame(tick);
       }
 
       function syncUI() {
@@ -263,15 +270,19 @@
         document.body.classList.toggle("winter", enabled);
         document.dispatchEvent(new Event("olympia:season"));
         canvas.hidden = !enabled;
-        if (!enabled || reducedMotion.matches) {
-          if (rafId) cancelAnimationFrame(rafId);
-          rafId = 0;
-          ctx.clearRect(0, 0, width, height);
-        } else if (!rafId) {
-          rafId = requestAnimationFrame(tick);
-        }
+        motionButton.hidden = !reducedMotion.matches;
+        motionButton.textContent = allowMotion ? "Dừng tuyết rơi" : "Bật tuyết rơi";
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+        if (enabled) tick();
+        else ctx.clearRect(0, 0, width, height);
       }
 
+      motionButton.addEventListener("click", () => {
+        allowMotion = !allowMotion;
+        try { localStorage.setItem("olympia-snow-motion", allowMotion ? "on" : "off"); } catch {}
+        syncUI();
+      });
       reducedMotion.addEventListener("change", syncUI);
       toggle.addEventListener("click", () => {
         enabled = !enabled;
@@ -281,7 +292,7 @@
         syncUI();
       });
       document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && enabled && !reducedMotion.matches && !rafId) rafId = requestAnimationFrame(tick);
+        if (!document.hidden && enabled && !rafId) tick();
       });
       window.addEventListener("resize", resize);
       resize();

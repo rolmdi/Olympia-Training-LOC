@@ -66,7 +66,7 @@ svg { width: 1.25rem; height: 1.25rem; vertical-align: middle; flex: none; }
 }
 body:not([data-mode="home"]) .snow-canvas,
 body[data-daily="true"] .snow-canvas {
-  opacity: 0.3;
+  opacity: .68;
 }
 .fire-canvas {
   position: fixed;
@@ -101,6 +101,14 @@ body[data-daily="true"] .snow-canvas {
   font-weight: 700;
   letter-spacing: .04em;
   text-align: center;
+}
+#snow-motion {
+  color: white;
+  background: transparent;
+  border: 0;
+  padding: 5px 8px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .festive-sep { color: #ff8e99; font-size: .85rem; }
 .header-inner {
@@ -924,7 +932,7 @@ body:has(main:not([hidden]) :is(.question-panel, #daily-clock)) {
   background: #0c192c;
   --muted-arena: #bccbdf;
 }
-body:has(main:not([hidden]) :is(.question-panel, #daily-clock)) :is(.site-footer, .lhp-skyline, .bg-canvas, .snow-canvas) { display: none; }
+body:has(main:not([hidden]) :is(.question-panel, #daily-clock)) :is(.site-footer, .lhp-skyline, .bg-canvas) { display: none; }
 .stage:has(.question-panel, #daily-clock) :is(.stage-head h1, .stage > .quiet, .daily-meta .quiet) { color: white; }
 .stage:has(.question-panel) .eyebrow { color: var(--gold); }
 .stage:has(.question-panel) .score, .question-panel .clock {
@@ -1134,7 +1142,7 @@ dialog { padding: clamp(18px, 4vw, 26px); border-radius: 12px; }
   /* Only warmup hit effects have an explicit opt-in on reduced-motion devices. */
   :not(:where([data-hit-motion="on"] :is(.question-panel, .answer-impact, .score-hit, .chain-flare *))),
   *::before, *::after { animation: none !important; }
-  .bg-canvas, .snow-canvas { display: none; }
+  .bg-canvas { display: none; }
 }
 
 /* Package selection and the pause before the result */
