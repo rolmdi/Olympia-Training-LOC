@@ -21,7 +21,7 @@ const context = createContext({
   },
   CustomEvent, window: {}, probes
 });
-for (const asset of ["questions.js", "chemistry.js", "sound.js", "app.js"]) {
+for (const asset of ["questions.js", "appeal-patches.js", "chemistry.js", "sound.js", "app.js"]) {
   runInContext(readFileSync(new URL(`../dist/${asset}`, import.meta.url), "utf8"), context, { filename: asset });
 }
 

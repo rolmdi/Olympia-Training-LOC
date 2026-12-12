@@ -10,6 +10,7 @@ const assets = Object.fromEntries(await Promise.all([
   ["style.css", "text/css; charset=utf-8"],
   ["app.js", "text/javascript; charset=utf-8"],
   ["questions.js", "text/javascript; charset=utf-8"],
+  ["appeal-patches.js", "text/javascript; charset=utf-8"],
   ["chemistry.js", "text/javascript; charset=utf-8"],
   ["daily.js", "text/javascript; charset=utf-8"],
   ["sound.js", "text/javascript; charset=utf-8"],
@@ -42,6 +43,7 @@ const tutor = await readFile("worker/tutor.mjs", "utf8");
 const daily = await readFile("worker/daily.mjs", "utf8");
 const sandbox = { window: {} };
 runInNewContext(await readFile("dist/questions.js", "utf8"), sandbox);
+runInNewContext(await readFile("dist/appeal-patches.js", "utf8"), sandbox);
 const bank = sandbox.window.QUESTION_BANK;
 if (cloudflare) {
   const target = "dist/cloudflare";
