@@ -598,6 +598,18 @@ function packageControl(points, index) {
     </label>`).join("")}</div></fieldset>`;
 }
 
+// Follow the device until a player explicitly selects a warmup preference.
+const hitMedia = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+let hitPreference;
+try { hitPreference = localStorage.getItem("olympia-hit-motion"); } catch {}
+function syncHitMotion() {
+  document.body.dataset.hitMotion = hitPreference || (hitMedia?.matches ? "off" : "on");
+  const input = app.querySelector("#hit-motion");
+  if (input) input.checked = document.body.dataset.hitMotion === "on";
+}
+syncHitMotion();
+hitMedia?.addEventListener("change", syncHitMotion);
+
 function setup({ message = "" } = {}) {
   const warmup = state.mode === "warmup";
   const enough = warmup ? byPoints.get(10).length > 0 : [20, 30].some(points => byPoints.get(points).length);
@@ -612,7 +624,11 @@ function setup({ message = "" } = {}) {
         <li>12 câu đầu trải đều 8 môn học và 4 lĩnh vực kiến thức chung.</li>
         <li>Nhấn Enter để nộp. Nếu ô trả lời trống, Enter sẽ bỏ qua câu.</li>
         <li>Đúng được 10 điểm. Sai hoặc bỏ qua được 0 điểm.</li>
-      </ul>` : `
+      </ul>
+      <label class="hit-setting">
+        <input id="hit-motion" type="checkbox" ${document.body.dataset.hitMotion === "on" ? "checked" : ""}>
+        Hiệu ứng chuyển động khi trả lời
+      </label>` : `
       <h2>Chọn gói câu hỏi</h2>
       <p>Chọn 20 hoặc 30 điểm cho từng câu. Mỗi gói có cả KHTN và KHXH, tối đa một câu tính toán.</p>
       <div class="package">${state.picks.map(packageControl).join("")}</div>
@@ -870,6 +886,60 @@ function submitWarmup(answer) {
   recordResult(input, input ? "answer" : "skip");
 }
 
+// Feedback belongs to this question's DOM and disappears on the next render.
+function showWarmupFeedback({ correct, earned }) {
+  const panel = app.querySelector(".question-panel");
+  const tier = Number(panel.dataset.fire);
+  const impact = document.createElement("div");
+  impact.className = "answer-impact";
+  impact.setAttribute("aria-hidden", "true"); // The live region already announces the result.
+  impact.dataset.result = correct ? "correct" : "wrong";
+  const band = panel.querySelector(".question-top").getBoundingClientRect();
+  const viewport = window.visualViewport;
+  const top = viewport?.offsetTop ?? 0;
+  const height = viewport?.height ?? window.innerHeight;
+  // Keep points visible even when the virtual keyboard pans the question offscreen.
+  const leave = app.querySelector(".stage > .quiet").getBoundingClientRect();
+  const compact = band.width < 760;
+  const y = compact ? leave.top + leave.height / 2 : band.top + band.height / 2;
+  if (compact) impact.classList.add("compact");
+  impact.style.top = `${y < top + 42 || y > top + height - 42 ? top + 58 : y}px`;
+  impact.innerHTML = correct
+    ? `<svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg><b>+${earned}</b> điểm`
+    : '<svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg><b>Ố ô!</b> Chưa đúng';
+  panel.after(impact);
+  setTimeout(() => impact.remove(), 980);
+  panel.dataset.impact = impact.dataset.result;
+  if (!correct || document.body.dataset.hitMotion !== "on") return;
+
+  app.querySelector(".score-number").classList.add("score-hit");
+  if (!tier) return;
+  const flare = document.createElement("div");
+  flare.className = "chain-flare";
+  flare.setAttribute("aria-hidden", "true");
+  // Paint behind the prompt, never over its letters or the input.
+  const bounds = panel.getBoundingClientRect();
+  const center = top + height * .5 - bounds.top;
+  flare.style.top = `${Math.max(65, Math.min(bounds.height - 65, center))}px`;
+  flare.style.width = `${46 + tier * 10}px`;
+  flare.innerHTML = `<svg viewBox="0 0 88 108">
+    <defs><linearGradient id="flare-heat" x2="0" y2="1">
+      <stop stop-color="#ffb125"/><stop offset=".42" stop-color="#ff4410"/><stop offset="1" stop-color="#ff9719"/>
+    </linearGradient></defs>
+    <path fill="url(#flare-heat)" d="M43 104C13 104-3 72 16 49Q16 63 25 61C34 47 13 35 44 3C39 28 71 34 63 60Q75 53 73 38C93 68 79 104 43 104"/>
+    <path fill="#ffde41" d="M44 102C22 103 17 78 29 65Q28 72 36 75C31 60 51 55 44 34C64 52 54 67 62 75Q66 72 67 64C76 87 60 102 44 102"/>
+    <path fill="#fffce4" d="M43 101C28 98 33 84 46 66C45 80 57 80 55 92Q52 102 43 101"/>
+  </svg>`;
+  for (let i = 0; i < 6 + tier * 3; i++) {
+    const spark = document.createElement("i");
+    spark.style.setProperty("--angle", `${360 * i / (6 + tier * 3)}deg`);
+    spark.style.setProperty("--travel", `${45 + tier * 8 + (i % 3) * 15}px`);
+    flare.append(spark);
+  }
+  panel.prepend(flare);
+  setTimeout(() => flare.remove(), 620);
+}
+
 function recordResult(input, reason) {
   const question = state.questions[state.index];
   const correct = reason === "answer" && matchesAnswer(input, question);
@@ -894,6 +964,7 @@ function recordResult(input, reason) {
     gameSound.playResult("warmup", cue);
     rememberQuestion(state.questions[state.index]);
     render();
+    if (reason === "answer") showWarmupFeedback(result);
   }
 }
 
@@ -969,6 +1040,12 @@ app.addEventListener("input", event => {
 });
 
 app.addEventListener("change", event => {
+  if (event.target.id === "hit-motion") {
+    hitPreference = event.target.checked ? "on" : "off";
+    syncHitMotion();
+    try { localStorage.setItem("olympia-hit-motion", hitPreference); } catch {}
+    return;
+  }
   const { pick } = event.target.dataset;
   if (pick === undefined) return;
   state.picks[Number(pick)] = Number(event.target.value);

@@ -10,12 +10,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=12">
+  <link rel="stylesheet" href="./style.css?v=13">
   <script src="./questions.js?v=7" defer></script>
   <script src="./appeal-patches.js?v=1" defer></script>
   <script src="./chemistry.js?v=7" defer></script>
   <script src="./sound.js" defer></script>
-  <script src="./app.js?v=9" defer></script>
+  <script src="./app.js?v=10" defer></script>
   <script src="./daily.js" defer></script>
 </head>
 <body data-mode="home">
@@ -297,9 +297,9 @@
 
       const tierConfig = {
         1: { max: 48, flameH: 28, speed: 1.85, burst: 10 },
-        2: { max: 78, flameH: 46, speed: 2.5, burst: 16 },
-        3: { max: 104, flameH: 64, speed: 3.25, burst: 22 },
-        4: { max: 140, flameH: 82, speed: 4.1, burst: 30 }
+        2: { max: 78, flameH: 51, speed: 2.5, burst: 16 },
+        3: { max: 104, flameH: 79, speed: 3.25, burst: 22 },
+        4: { max: 140, flameH: 110, speed: 4.1, burst: 30 }
       };
 
       let tier = 0;
@@ -352,28 +352,34 @@
         }
       }
 
-      // Three moving contours share the same flame peaks and a bright core.
-      function flameEdge(length, reach, time, gap) {
-        const colors = ["#f5380a", "#ff961c", "#fff3a3"];
-        const count = Math.ceil(length / 31);
+      // Each tongue has its own growth cycle. Offset the tips so the fire curls
+      // upwards on both sides instead of moving like a row of identical teeth.
+      function flameEdge(length, reach, time, gap, lift = 0) {
+        const count = Math.ceil(length / (33 - tier * 3));
         const span = length / count;
+        const heat = ctx.createLinearGradient(0, 0, 0, -reach);
+        heat.addColorStop(0, "#ffb329");
+        heat.addColorStop(.42, "#ff590e");
+        heat.addColorStop(1, "#ef291700");
+        const colors = [heat, tier >= 3 ? "#ffcc36" : "#ff9620", "#fff7b8"];
         for (const [layer, color] of colors.entries()) {
           ctx.beginPath();
-          ctx.moveTo(0, 0);
           for (let i = 0; i < count; i++) {
-            const x = (i + .5) * span;
-            const phase = i * 4.13 + time * 6;
+            const seed = i * 2.399 + lift;
+            const phase = time * (5 + tier * .7 + Math.cos(seed) * 1.4) + seed * 2;
+            const x = (i + .5 + .2 * Math.sin(phase)) * span;
             const clearance = gap ? Math.min(x - gap.start, gap.end - x) : reach;
-            const limit = gap ? Math.min(reach, gap.base + Math.max(0, clearance) * .85) : reach;
-            const pulse = .64 + .22 * Math.sin(phase) + .14 * Math.cos(phase * 1.64);
-            const h = limit * pulse * [1, .72, .39][layer];
-            const sway = Math.min(span * .43, h * .32) * Math.sin(phase * 1.25);
-            const bend = Math.sin(phase * .85) * span * .32;
-            // Curved tongues with independently moving tips and a hot core.
-            ctx.bezierCurveTo(x - span * .46, -h * .52, x + bend, -h * .48, x + sway, -h - 2);
-            ctx.bezierCurveTo(x + span * .46 + sway, -h * .55, x - bend, -h * .44, x + span * .5, -2);
+            const limit = gap ? Math.min(reach, gap.base + Math.max(0, clearance) * .78) : reach;
+            const pulse = .54 + .3 * Math.sin(phase) + .16 * Math.sin(phase * 1.67 + seed);
+            const h = limit * pulse * [1, .62, .27][layer] + 2;
+            const w = Math.min(span * (.95 - layer * .21), x, length - x);
+            const drift = lift * h * .78 + Math.sin(phase * .86) * h * .38;
+            const tip = Math.max(0, Math.min(length, x + drift));
+            const curl = Math.cos(phase + seed) * Math.min(h * .6, span);
+            ctx.moveTo(x - w, 0);
+            ctx.bezierCurveTo(x - w * .6, -h * .54, x + curl, -h * .28, tip, -h);
+            ctx.bezierCurveTo(tip + w * .35, -h * .56, x + w + curl * .5, -h * .54, x + w, 0);
           }
-          ctx.lineTo(length, 0);
           ctx.fillStyle = color;
           ctx.fill();
         }
@@ -382,10 +388,10 @@
       function drawFrame(rect, cfg, time) {
         ctx.save();
         ctx.translate(rect.left, rect.top);
-        ctx.strokeStyle = "#ffaf24";
+        ctx.strokeStyle = tier >= 3 ? "#fff3aa" : "#ffaf24";
         ctx.lineWidth = 3;
         ctx.shadowColor = "#ff5400";
-        ctx.shadowBlur = 12 + 3 * tier;
+        ctx.shadowBlur = 10 + 5 * tier;
         ctx.beginPath();
         ctx.roundRect(0, 0, rect.width, rect.height, 10);
         ctx.stroke();
@@ -401,11 +407,11 @@
         ctx.save();
         ctx.translate(0, rect.height);
         ctx.rotate(-Math.PI / 2);
-        flameEdge(rect.height, Math.min(rect.left - 2, cfg.flameH * .48), time);
+        flameEdge(rect.height, Math.min(rect.left - 2, cfg.flameH * .55), time, null, 1);
         ctx.restore();
         ctx.translate(rect.width, 0);
         ctx.rotate(Math.PI / 2);
-        flameEdge(rect.height, Math.min(width - rect.right - 2, cfg.flameH * .48), time + 1);
+        flameEdge(rect.height, Math.min(width - rect.right - 2, cfg.flameH * .55), time + 1, null, -1);
         ctx.restore();
       }
 
@@ -426,7 +432,7 @@
         }
         const rect = panel.getBoundingClientRect();
         const cfg = tierConfig[tier] || tierConfig[1];
-        if (reducedMotion.matches) {
+        if (document.body.dataset.hitMotion !== "on") {
           particles.length = 0;
           ctx.clearRect(0, 0, width, height);
           drawFrame(rect, cfg, 0);
@@ -437,7 +443,7 @@
         lastFrame = now;
         if (now >= nextBurst && particles.length < cfg.max) {
           spawnBurst(rect, cfg);
-          nextBurst = now + 280;
+          nextBurst = now + 300 - tier * 34;
         }
         ctx.clearRect(0, 0, width, height);
         drawFrame(rect, cfg, now / 1000);
@@ -456,7 +462,7 @@
           ctx.globalAlpha = (1 - t) * .95;
           ctx.fillStyle = t < .32 ? "#fff1a1" : "#ff7816";
           ctx.beginPath();
-          ctx.ellipse(p.x, p.y, p.w * .53, p.w, Math.atan2(-p.vx, p.vy), 0, Math.PI * 2);
+          ctx.ellipse(p.x, p.y, p.w * .43, p.w * (1 + .16 * tier), Math.atan2(-p.vx, p.vy), 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
@@ -466,7 +472,7 @@
       document.addEventListener("olympia:streak", event => {
         const streak = event.detail?.streak || 0;
         const nextTier = event.detail?.fireTier || 0;
-        if (!reducedMotion.matches && nextTier > 0 && streak > prevStreak) {
+        if (document.body.dataset.hitMotion === "on" && nextTier > 0 && streak > prevStreak) {
           const panel = document.querySelector(".question-panel");
           if (panel) spawnBurst(panel.getBoundingClientRect(), tierConfig[nextTier] || tierConfig[1]);
         }
@@ -489,7 +495,7 @@
       document.addEventListener("visibilitychange", syncFire);
       window.addEventListener("resize", () => { resize(); syncFire(); });
       window.addEventListener("scroll", () => {
-        if (tier && reducedMotion.matches) syncFire();
+        if (tier && document.body.dataset.hitMotion !== "on") syncFire();
       }, { passive: true });
       resize();
     })();

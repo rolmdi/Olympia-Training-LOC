@@ -1068,7 +1068,7 @@ dialog { padding: clamp(18px, 4vw, 26px); border-radius: 12px; }
   .review-details { padding: 0 12px 16px; }
 }
 
-/* Immediate pointer feedback. Repeated timed questions stay stationary. */
+/* Immediate pointer feedback. */
 @media (prefers-reduced-motion: no-preference) {
   :root { --ease-out: cubic-bezier(.2, .75, .25, 1); }
   :is(button, .radio-option, .practice-options summary):not(:disabled) {
@@ -1130,7 +1130,10 @@ dialog { padding: clamp(18px, 4vw, 26px); border-radius: 12px; }
   to { transform: scaleX(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; animation: none !important; }
+  *, *::before, *::after { transition: none !important; }
+  /* Only warmup hit effects have an explicit opt-in on reduced-motion devices. */
+  :not(:where([data-hit-motion="on"] :is(.question-panel, .answer-impact, .score-hit, .chain-flare *))),
+  *::before, *::after { animation: none !important; }
   .bg-canvas, .snow-canvas { display: none; }
 }
 
@@ -1150,3 +1153,118 @@ dialog { padding: clamp(18px, 4vw, 26px); border-radius: 12px; }
 .package-stage button:disabled { background: #c7d1dd; opacity: .65; }
 .locked-answer { color: #bfcfe4; line-height: 1.6; }
 .locked-answer strong { display: block; overflow-wrap: anywhere; color: white; }
+
+/* Warmup hit feedback. Keep these outside the moving panel and out of the tab order. */
+.answer-impact, .chain-flare {
+  left: 50%;
+  translate: -50% -50%;
+  pointer-events: none;
+  user-select: none;
+}
+.answer-impact {
+  position: fixed;
+  z-index: 38;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 17px 7px 11px;
+  border-radius: 24px;
+  color: #072f26;
+  background: #85ffbf;
+  box-shadow: 0 4px 18px #06172e80;
+  font-size: .92rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.answer-impact b { font-size: 1.48rem; line-height: 1.2; letter-spacing: -.04em; }
+.answer-impact svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.answer-impact[data-result="wrong"] { color: white; background: #bc233c; }
+.stage .question-panel > .chain-flare { position: absolute; aspect-ratio: 88/108; z-index: 0; }
+.chain-flare ~ .question-text { text-shadow: 0 1px 3px #071527, 0 0 6px #071527; }
+.chain-flare svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 11px #ff5900b3); }
+.chain-flare i {
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  width: 4px;
+  height: 15px;
+  border-radius: 100%;
+  background: #ffe976;
+  box-shadow: 0 0 6px #ff6400;
+}
+.chain-flare i:nth-child(3n) { height: 7px; background: #ff8f27; }
+.hit-setting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 10px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.hit-setting input { width: 19px; height: 19px; accent-color: #1459a1; }
+.answer-impact.compact {
+  left: auto;
+  right: max(16px, 5vw);
+  translate: 0 -50%;
+  padding: 5px 12px;
+  font-size: .83rem;
+}
+.answer-impact.compact b { font-size: 1.2rem; }
+.answer-impact.compact svg { width: 20px; }
+[data-hit-motion="off"] .chain-flare { display: none; }
+[data-hit-motion="off"] .streak-badge, [data-hit-motion="off"] .streak-badge::before,
+[data-hit-motion="off"] .question-panel[data-fire]::after { animation: none; }
+[data-hit-motion="on"] .answer-impact { animation: point-rise .96s both; }
+[data-hit-motion="on"] .score-hit { animation: point-punch .38s ease-out; }
+[data-hit-motion="on"] .chain-flare svg { animation: ignite .58s both; }
+[data-hit-motion="on"] .chain-flare i { animation: spark-fly .53s ease-out both; }
+[data-hit-motion="on"] .stage .question-panel[data-impact="wrong"] {
+  animation: miss-kick .34s ease-out, miss-red .75s ease-out;
+}
+[data-hit-motion="on"] .question-panel[data-fire="1"] { --rock: .55px; --beat: 1.15s; }
+[data-hit-motion="on"] .question-panel[data-fire="2"] { --rock: 1px; --beat: .94s; }
+[data-hit-motion="on"] .question-panel[data-fire="3"] { --rock: 1.65px; --beat: .76s; }
+[data-hit-motion="on"] .question-panel[data-fire="4"] { --rock: 2.25px; --beat: .60s; }
+[data-hit-motion="on"] .question-panel[data-fire]:not([data-fire="0"]) {
+  animation: chain-kick .32s ease-out, chain-rock var(--beat) .32s ease-in-out infinite;
+}
+@keyframes point-rise {
+  0% { transform: translateY(16px) scale(.58); opacity: 0; }
+  14% { transform: translateY(-2px) scale(1.12); opacity: 1; }
+  26%, 68% { transform: translateY(-4px); opacity: 1; }
+  100% { transform: translateY(-32px) scale(.94); opacity: 0; }
+}
+@keyframes point-punch {
+  25% { scale: 1.22; color: #94ffbf; }
+  65% { scale: .96; }
+}
+@keyframes ignite {
+  0% { transform: translateY(16px) scale(.12) rotate(-10deg); opacity: 0; }
+  22% { transform: scale(1.08,.91) rotate(6deg); opacity: 1; }
+  47% { transform: translateY(-9px) scale(.88,1.07) rotate(-5deg); opacity: .94; }
+  100% { transform: translateY(-84px) scale(.26,.78) rotate(8deg); opacity: 0; }
+}
+@keyframes spark-fly {
+  0%, 12% { transform: rotate(var(--angle)) translateY(-8px) scale(.2); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: rotate(var(--angle)) translateY(calc(-1 * var(--travel))) scale(.5); opacity: 0; }
+}
+@keyframes miss-kick {
+  15% { translate: -5px 0; }
+  36% { translate: 4px 0; }
+  58% { translate: -3px 0; }
+  80% { translate: 1px 0; }
+}
+@keyframes miss-red {
+  0%, 20% { box-shadow: inset 0 0 0 3px #ff6170, inset 0 0 55px #db224d55, 0 0 22px #e2184244; }
+}
+@keyframes chain-kick {
+  18% { translate: calc(-2 * var(--rock)) var(--rock); }
+  50% { translate: calc(1.6 * var(--rock)) calc(-1 * var(--rock)); }
+  75% { translate: calc(-1 * var(--rock)) 0; }
+}
+@keyframes chain-rock {
+  25% { translate: var(--rock) calc(-.46 * var(--rock)); }
+  75% { translate: calc(-1 * var(--rock)) calc(.46 * var(--rock)); }
+}
