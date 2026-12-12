@@ -535,31 +535,35 @@ function finishPractice(reason, cue) {
 function home() {
   app.innerHTML = `
     <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-content">
-        <div class="eyebrow">Sân chơi tri thức</div>
-        <h1 id="hero-title" tabindex="-1">Luyện tập<br><span>Olympia.</span></h1>
-        <p>Luyện phản xạ và kiến thức với hai phần thi Khởi động và Về đích.</p>
+      <div>
+        <div class="eyebrow">Thời Phong · LHP Olympia Club</div>
+        <h1 id="hero-title" tabindex="-1">Luyện tập<br>Olympia<span>.</span></h1>
       </div>
-      <figure class="hero-photo">
-        <img src="./vong-nguyet-que-vtv.webp" width="1400" height="933" alt="Vòng nguyệt quế vàng của Đường lên đỉnh Olympia 2026">
-      </figure>
+      <img src="./sac-diep.webp" width="1300" height="867" alt="Hoa điệp vàng bên tháp đồng hồ trường Lê Hồng Phong">
     </section>
-    <section class="choices" aria-labelledby="choices-title">
-      <h2 id="choices-title">Chọn phần luyện tập</h2>
-      <div class="mode-grid">
-        <article class="mode-card">
-          <div class="mode-top"><span class="mode-icon">${icon("warmup")}</span><h3>Khởi động</h3><span class="tag">${warmupSeconds} giây</span></div>
-          <p>Trả lời liên tiếp. Mỗi câu đúng được 10 điểm.</p>
-          ${button("Luyện Khởi động", "warmup")}
-        </article>
-        <article class="mode-card finish">
-          <div class="mode-top"><span class="mode-icon">${icon("finish")}</span><h3>Về đích</h3><span class="tag">3 câu</span></div>
-          <p>Chọn 20 hoặc 30 điểm cho từng câu. Có 20 giây để trả lời.</p>
-          ${button("Luyện Về đích", "finish")}
-        </article>
-      </div>
-      <div class="saved-entry">${button(`${bookmarkIcon} Câu hỏi đã lưu · ${numberFormat.format(savedQuestions.size)}`, "saved", "secondary")} ${document.querySelector("#daily-panel") ? button("Daily Quest", "daily") : ""}</div>
-    </section>`;
+    <div class="lobby">
+      <section class="choices" aria-labelledby="choices-title">
+        <h2 id="choices-title" class="eyebrow">Phần thi luyện tập</h2>
+        <button class="mode-link" data-action="warmup">
+          ${icon("warmup")}
+          <span>Khởi động<small>${warmupSeconds} giây · 10 điểm mỗi câu đúng</small></span>
+        </button>
+        <button class="mode-link" data-action="finish">
+          ${icon("finish")}
+          <span>Về đích<small>3 câu · 20 hoặc 30 điểm mỗi câu</small></span>
+        </button>
+        <button class="saved-link" data-action="saved">
+          ${bookmarkIcon} Câu hỏi đã lưu <strong>${numberFormat.format(savedQuestions.size)}</strong>
+        </button>
+      </section>
+      ${document.querySelector("#daily-panel") ? `
+        <section class="daily-entry">
+          <div class="eyebrow">Thử thách hôm nay</div>
+          <h2>Daily Quest</h2>
+          <p>10 câu hỏi · 90 giây · 1 lượt mỗi ngày</p>
+          ${button("Vào Daily Quest", "daily")}
+        </section>` : ""}
+    </div>`;
 }
 
 function stageHead(subtitle, showScore = false) {
@@ -668,7 +672,7 @@ function round({ focus = true } = {}) {
         <div class="question-markers">
           <span class="tag">${state.mode === "warmup" ? `Câu ${state.index + 1}` : `${question.p} điểm`}</span>
           ${waiting ? "" : `<span>${safe(subject)}</span>`}
-          ${streak >= 3 ? `<span class="streak-badge" data-fire="${fireTier}">🔥 Chuỗi ${streak}</span>` : ""}
+          ${streak >= 3 ? `<span class="streak-badge" data-fire="${fireTier}">Chuỗi ${streak}</span>` : ""}
         </div>
         <div class="clock" id="clock">
           <span class="clock-label">${clockLabels[state.view]}</span>
@@ -1171,5 +1175,5 @@ reportForm.addEventListener("submit", async event => {
   }
 });
 
-document.querySelector("#bank-count").textContent = `${numberFormat.format(totals)} câu từ ngân hàng của bạn`;
+document.querySelector("#bank-count").textContent = `${numberFormat.format(totals)} câu hỏi trong ngân hàng`;
 render({ focus: false });
