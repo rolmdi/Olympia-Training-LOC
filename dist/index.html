@@ -168,10 +168,10 @@
       const december = vietnamMonth === "12";
       const preferenceKey = december ? "olympia-winter-december" : "olympia-winter";
       const motionButton = document.getElementById("snow-motion");
-      let allowMotion = false;
+      let allowMotion = true;
       let enabled = december;
       try {
-        allowMotion = localStorage.getItem("olympia-snow-motion") === "on";
+        allowMotion = localStorage.getItem("olympia-snow-motion") !== "off";
         const preference = localStorage.getItem(preferenceKey);
         if (preference !== null) enabled = preference === "on";
         else if (localStorage.getItem("olympia-snow") === "on") enabled = true;
@@ -189,7 +189,7 @@
           x: Math.random() * width,
           y: randomY ? Math.random() * height : -12,
           r: isCrystal ? 3.8 + Math.random() * 2.8 : 1.4 + layer * 2.6,
-          vy: 0.45 + layer * 1.15,
+          vy: 0.75 + layer * 1.35,
           vx: (Math.random() - 0.5) * 0.45,
           sway: 0.35 + Math.random() * 0.55,
           phase: Math.random() * Math.PI * 2,
@@ -201,7 +201,7 @@
       }
 
       function createFlakes() {
-        const count = width < 640 ? 58 : 132;
+        const count = width < 640 ? 78 : 186;
         flakes = Array.from({ length: count }, () => makeFlake(true));
       }
 
@@ -233,18 +233,21 @@
         if (enabled && !rafId) tick();
       }
 
-      function tick() {
+      // Keep the fall speed consistent across refresh rates and after tab switches.
+      let lastSnowFrame = 0;
+      function tick(now = performance.now()) {
         rafId = 0;
         if (!enabled || document.hidden) return;
-        const falling = !reducedMotion.matches || allowMotion;
+        const step = Math.max(0, Math.min(100, now - lastSnowFrame)) * .06;
+        lastSnowFrame = now;
         ctx.clearRect(0, 0, width, height);
         for (let i = 0; i < flakes.length; i++) {
           const f = flakes[i];
-          if (falling) {
-            f.phase += 0.016;
-            f.rot += f.rotSpeed;
-            f.y += f.vy;
-            f.x += f.vx + Math.sin(f.phase) * f.sway;
+          if (allowMotion) {
+            f.phase += 0.016 * step;
+            f.rot += f.rotSpeed * step;
+            f.y += f.vy * step;
+            f.x += (f.vx + Math.sin(f.phase) * f.sway) * step;
             if (f.y > height + 12) {
               flakes[i] = makeFlake(false);
               continue;
@@ -261,7 +264,7 @@
             ctx.fill();
           }
         }
-        if (falling) rafId = requestAnimationFrame(tick);
+        if (allowMotion) rafId = requestAnimationFrame(tick);
       }
 
       function syncUI() {
@@ -270,7 +273,7 @@
         document.body.classList.toggle("winter", enabled);
         document.dispatchEvent(new Event("olympia:season"));
         canvas.hidden = !enabled;
-        motionButton.hidden = !reducedMotion.matches;
+        motionButton.hidden = !enabled;
         motionButton.textContent = allowMotion ? "Dừng tuyết rơi" : "Bật tuyết rơi";
         cancelAnimationFrame(rafId);
         rafId = 0;
@@ -283,7 +286,7 @@
         try { localStorage.setItem("olympia-snow-motion", allowMotion ? "on" : "off"); } catch {}
         syncUI();
       });
-      reducedMotion.addEventListener("change", syncUI);
+
       toggle.addEventListener("click", () => {
         enabled = !enabled;
         try {
