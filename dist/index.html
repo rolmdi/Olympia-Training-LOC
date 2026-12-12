@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#071b33">
-  <meta name="description" content="Luyện hai phần thi Khởi động và Về đích cùng Thời Phong - Le Hong Phong Olympia Club — Phiên bản Giáng sinh.">
+  <meta name="theme-color" content="#faf9f5">
+  <meta name="description" content="Luyện hai phần thi Khởi động và Về đích cùng Thời Phong - Le Hong Phong Olympia Club.">
   <title>Thời Phong · LHP Olympia Club</title>
   <link rel="icon" type="image/png" sizes="128x128" href="./lhp-logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -246,7 +246,7 @@
   </div>
   <footer class="site-footer">
     <div class="footer-inner">
-      <span>Thời Phong · Le Hong Phong Olympia Club · Giáng sinh an lành ❄</span><span id="bank-count"></span>
+      <span>Thời Phong · Le Hong Phong Olympia Club</span><span id="bank-count"></span>
     </div>
   </footer>
   <div id="announcement" class="sr-only" role="status"></div>
@@ -299,9 +299,9 @@
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      let enabled = true;
+      let enabled = false;
       try {
-        enabled = localStorage.getItem("olympia-snow") !== "off";
+        enabled = localStorage.getItem("olympia-snow") === "on";
       } catch {}
 
       let width = 0;
@@ -391,6 +391,8 @@
       function syncUI() {
         toggle.setAttribute("aria-pressed", enabled ? "true" : "false");
         toggle.title = enabled ? "Tắt tuyết rơi" : "Bật tuyết rơi";
+        document.body.classList.toggle("winter", enabled);
+        document.dispatchEvent(new Event("olympia:season"));
         canvas.hidden = !enabled;
         if (!enabled) {
           if (rafId) cancelAnimationFrame(rafId);
@@ -812,12 +814,19 @@
       }
 
       if (canvas && ctx) {
-        document.addEventListener("visibilitychange", () => {
-          if (!document.hidden && !rafId) rafId = requestAnimationFrame(tick);
-        });
+        function syncSky() {
+          if (document.hidden || !document.body.classList.contains("winter")) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+          } else if (!rafId) {
+            resize();
+            rafId = requestAnimationFrame(tick);
+          }
+        }
+        document.addEventListener("visibilitychange", syncSky);
+        document.addEventListener("olympia:season", syncSky);
         window.addEventListener("resize", resize);
-        resize();
-        rafId = requestAnimationFrame(tick);
+        syncSky();
       }
       updateClockHands();
       setInterval(updateClockHands, 30000);
