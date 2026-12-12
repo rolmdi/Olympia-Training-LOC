@@ -38,7 +38,7 @@
         <button data-action="finish" data-nav="finish">Về đích</button>
       </nav>
       <div class="header-actions">
-        <button class="snow-toggle" id="snow-toggle" type="button" aria-label="Hiệu ứng tuyết rơi" aria-pressed="true" title="Tắt tuyết rơi">
+        <button class="snow-toggle" id="snow-toggle" type="button" aria-label="Giao diện Giáng sinh" aria-pressed="true" title="Tắt giao diện Giáng sinh">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 2v20M4.93 7l14.14 10M19.07 7 4.93 17"/>
             <path d="m10 4 2 2 2-2M10 20l2-2 2 2M5 9.5l2.5-.5.5-2.5M19 14.5l-2.5.5-.5 2.5M5 14.5l2.5.5.5 2.5M19 9.5l-2.5-.5-.5-2.5"/>
@@ -106,40 +106,11 @@
       <!-- Distant sweeping winter hill -->
       <path d="M0 156 C210 122 420 142 600 148 C780 154 980 120 1200 146 L1200 185 L0 185 Z" fill="url(#hillBack)"/>
 
-      <!-- Left & Right Two-Story Indochine Wings of THPT Chuyên Lê Hồng Phong -->
+      <!-- Single-storey courtyard arcades -->
       <g>
-        <!-- Wing walls -->
-        <path d="M250 172 V102 H565 V172 Z" fill="url(#campusWall)" stroke="#3d6fa3" stroke-opacity="0.4" stroke-width="1"/>
-        <path d="M635 172 V102 H950 V172 Z" fill="url(#campusWall)" stroke="#3d6fa3" stroke-opacity="0.4" stroke-width="1"/>
-        <!-- Gently curved Indochine hipped roofs on left & right wings -->
-        <path d="M240 104 Q395 92 566 98 L556 84 Q398 79 262 88 Z" fill="url(#indochineRoof)"/>
-        <path d="M262 88 Q398 79 556 84" fill="none" stroke="#dceeff" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round"/>
-        <path d="M634 98 Q805 92 960 104 L938 88 Q802 79 644 84 Z" fill="url(#indochineRoof)"/>
-        <path d="M644 84 Q802 79 938 88" fill="none" stroke="#dceeff" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round"/>
-        <!-- Cornice molding separating 1st and 2nd floor -->
-        <line x1="252" y1="127" x2="564" y2="127" stroke="#6aa0d6" stroke-opacity="0.32" stroke-width="1.2"/>
-        <line x1="636" y1="127" x2="948" y2="127" stroke="#6aa0d6" stroke-opacity="0.32" stroke-width="1.2"/>
-
-        <!-- Upper floor curved arched windows (Left & Right) -->
-        <g fill="url(#archWarm)" opacity="0.82">
-          <path d="M276 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M312 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M348 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M384 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M420 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M456 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M492 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M528 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M656 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M692 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M728 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M764 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M800 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M836 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M872 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M908 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-        </g>
-
+        <path d="M250 172 V116 H950 V172 Z" fill="url(#campusWall)"/>
+        <path d="M240 121 L263 88 H937 L960 121 Z" fill="url(#indochineRoof)"/>
+        <path d="M263 88 H937 M240 121 H960" stroke="#e2ebfa" stroke-width="2"/>
         <!-- Ground floor tall arched colonnade (Left & Right) -->
         <g fill="url(#archWarm)">
           <path d="M274 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
@@ -161,32 +132,19 @@
         </g>
       </g>
 
-      <!-- Iconic Central Clock Tower of THPT Chuyên Lê Hồng Phong (Ernest Hébrard Indochine style) -->
+      <!-- Clock above the broad entrance canopy -->
       <g>
-        <!-- Tower main body -->
-        <path d="M562 174 V60 H638 V174 Z" fill="url(#towerWall)" stroke="#558cc4" stroke-opacity="0.5" stroke-width="1.1"/>
-        <!-- Side pilasters / buttresses -->
-        <rect x="562" y="60" width="8" height="112" fill="#23578f" fill-opacity="0.45"/>
-        <rect x="630" y="60" width="8" height="112" fill="#23578f" fill-opacity="0.45"/>
-
-        <!-- Lower sweeping Indochine eave roof -->
-        <path d="M548 63 Q572 56 578 46 H622 Q628 56 652 63 Q600 58 548 63 Z" fill="url(#indochineRoof)"/>
-        <path d="M548 63 Q572 56 578 46 H622 Q628 56 652 63" fill="none" stroke="#e6f2ff" stroke-opacity="0.65" stroke-width="1.3" stroke-linecap="round"/>
-
-        <!-- Upper belfry tier -->
-        <rect x="577" y="34" width="46" height="14" fill="#17416e" stroke="#558cc4" stroke-opacity="0.45" stroke-width="1"/>
-        <path d="M585 45 V39 a4 4 0 0 1 8 0 V45 Z" fill="#ffd984" fill-opacity="0.85"/>
-        <path d="M596 45 V38 a4 4 0 0 1 8 0 V45 Z" fill="#ffd984" fill-opacity="0.95"/>
-        <path d="M607 45 V39 a4 4 0 0 1 8 0 V45 Z" fill="#ffd984" fill-opacity="0.85"/>
-
-        <!-- Upper sweeping pagoda-style pitched roof & spire -->
-        <path d="M566 36 Q586 30 600 18 Q614 30 634 36 Q600 32 566 36 Z" fill="url(#indochineRoof)"/>
-        <path d="M566 36 Q586 30 600 18 Q614 30 634 36" fill="none" stroke="#eef6ff" stroke-opacity="0.72" stroke-width="1.4" stroke-linecap="round"/>
-        <line x1="600" y1="18" x2="600" y2="9" stroke="#f6c453" stroke-width="2" stroke-linecap="round"/>
+        <path d="M554 174 V114 H646 V174 Z" fill="url(#towerWall)"/>
+        <path d="M563 173 V118 H637 V173" fill="#102d4f"/>
+        <path d="M569 97 V44 H631 V97 Z" fill="#bd8744" stroke="#f7d893" stroke-width="3"/>
+        <path d="M576 94 V48 M624 94 V48" stroke="#ffe6aa" stroke-width="3"/>
+        <path d="M554 46 L582 25 H618 L646 46 Z M535 118 L568 94 H632 L665 118 Z" fill="url(#indochineRoof)"/>
+        <path d="M554 46 L582 25 H618 L646 46 M535 118 L568 94 H632 L665 118" stroke="#e2ebfa" fill="none" stroke-width="2"/>
+        <path d="M600 25 V9" stroke="#f6c453" stroke-width="2"/>
         <!-- Glowing Christmas star atop spire -->
         <path d="M600 0 L602.2 4.8 L607.4 5.4 L603.5 8.9 L604.6 14 L600 11.4 L595.4 14 L596.5 8.9 L592.6 5.4 L597.8 4.8 Z" fill="#ffe89e"/>
 
-        <!-- Glowing Round Clock Face with Live Clock Hands -->
+        <g transform="translate(0 -11)">
         <circle cx="600" cy="81" r="14.5" fill="#fff7dd" stroke="#f6c453" stroke-width="2.2"/>
         <circle cx="600" cy="81" r="11.5" fill="none" stroke="#b58324" stroke-opacity="0.4" stroke-width="0.9"/>
         <g stroke="#07264a" stroke-linecap="round">
@@ -195,14 +153,11 @@
           <line x1="600" y1="93" x2="600" y2="90.8" stroke-width="1.2"/>
           <line x1="588" y1="81" x2="590.2" y2="81" stroke-width="1.2"/>
           <line id="lhp-hour-hand" x1="600" y1="81" x2="600" y2="74" stroke-width="2"/>
-          <line id="lhp-min-hand" x1="600" y1="81" x2="606.5" y2="76.5" stroke-width="1.4"/>
+          <line id="lhp-min-hand" x1="600" y1="81" x2="600" y2="71.5" stroke-width="1.4"/>
         </g>
         <circle cx="600" cy="81" r="1.7" fill="#b42334"/>
 
-        <!-- Twin slender tower windows below the clock -->
-        <path d="M582 126 V107 a6 6 0 0 1 12 0 V126 Z" fill="url(#archWarm)"/>
-        <path d="M606 126 V107 a6 6 0 0 1 12 0 V126 Z" fill="url(#archWarm)"/>
-
+        </g>
         <!-- Grand central arched entrance portico -->
         <path d="M578 172 V142 a22 22 0 0 1 44 0 V172 Z" fill="#102d4f" stroke="#f6c453" stroke-opacity="0.55" stroke-width="1.2"/>
         <path d="M584 172 V145 a16 16 0 0 1 32 0 V172 Z" fill="url(#archWarm)"/>
@@ -299,9 +254,16 @@
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      let enabled = false;
+      const vietnamMonth = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Ho_Chi_Minh", month: "numeric"
+      }).format();
+      const december = vietnamMonth === "12";
+      const preferenceKey = december ? "olympia-winter-december" : "olympia-winter";
+      let enabled = december;
       try {
-        enabled = localStorage.getItem("olympia-snow") === "on";
+        const preference = localStorage.getItem(preferenceKey);
+        if (preference !== null) enabled = preference === "on";
+        else if (localStorage.getItem("olympia-snow") === "off") enabled = false;
       } catch {}
 
       let width = 0;
@@ -390,7 +352,7 @@
 
       function syncUI() {
         toggle.setAttribute("aria-pressed", enabled ? "true" : "false");
-        toggle.title = enabled ? "Tắt tuyết rơi" : "Bật tuyết rơi";
+        toggle.title = enabled ? "Tắt giao diện Giáng sinh" : "Bật giao diện Giáng sinh";
         document.body.classList.toggle("winter", enabled);
         document.dispatchEvent(new Event("olympia:season"));
         canvas.hidden = !enabled;
@@ -406,7 +368,7 @@
       toggle.addEventListener("click", () => {
         enabled = !enabled;
         try {
-          localStorage.setItem("olympia-snow", enabled ? "on" : "off");
+          localStorage.setItem(preferenceKey, enabled ? "on" : "off");
         } catch {}
         syncUI();
       });

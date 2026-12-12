@@ -1048,3 +1048,11 @@ body:has(#app:not([hidden]) .question-panel) .site-header :is(.festive-banner, .
   .brand-wordmark { display: none; }
   body:has(#app:not([hidden]) .question-panel) .navigation button { padding-inline: 4px; }
 }
+
+/* Contrast against the December night sky */
+.winter .daily-entry { background: #0c2039; border: 1px solid #54708a; }
+.winter .choices { --line: #58748a; }
+.winter .choices svg, .winter .choices button:hover { color: var(--gold); }
+.winter .saved-link svg { fill: none; }
+.winter .stage > .daily-meta .quiet { color: white; }
+.winter .panel .eyebrow { color: var(--accent); }
