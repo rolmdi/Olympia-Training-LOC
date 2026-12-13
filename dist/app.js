@@ -25,12 +25,14 @@ const warmupSeconds = 90;
 const warmupTime = warmupSeconds * 1000;
 const finishTime = 20000;
 const firstQuestionDelay = 8390;
+const revealDelay = 2000;
 const feedbackTime = 5000;
 const readingWordsPerSecond = 6;
 const clockLabels = {
   waiting: "Hiện câu hỏi sau",
   reading: "Đọc đề",
   play: "Còn lại",
+  locked: "Công bố sau",
   feedback: "Tự động chuyển sau"
 };
 
@@ -53,7 +55,7 @@ const questionSubject = question => question.field ?? subjectNames[question.s] ?
 const state = {
   view: "home",
   mode: "warmup",
-  picks: [20, 20, 20],
+  picks: [],
   questions: [],
   results: [],
   score: 0,
@@ -71,7 +73,10 @@ const state = {
 const safe = value => String(value).replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[char]);
-const totalPackage = () => state.picks.reduce((sum, points) => sum + points, 0);
+const packageComplete = () => state.picks.length === 3 && state.picks.every(value => value === 20 || value === 30);
+const packageLabel = () => packageComplete()
+  ? state.picks.reduce((sum, points) => sum + points, 0) + " điểm"
+  : state.picks.filter(Boolean).length + "/3 câu đã chọn";
 const readingTime = question => Math.ceil(question.q.trim().split(/\s+/).length / readingWordsPerSecond) * 1000;
 const icon = mode => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${modes[mode].icon}</svg>`;
 const button = (label, action, style = "primary") => `<button class="button ${style}" type="button" data-action="${action}">${label}</button>`;
@@ -119,27 +124,36 @@ function questionTiers(points) {
   return groups.map(shuffle);
 }
 
-function orderQuestions(points) {
-  return questionTiers(points).flat();
-}
-
 function warmupQuestions() {
-  const ordered = orderQuestions(10);
-  const subjects = new Map();
-  const fields = new Map();
+  const ordered = questionTiers(10).flat();
+  const pools = { week: [], month: [], quarter: [] };
   for (const question of ordered) {
-    if (subjectGroups.has(question.s) && !subjects.has(question.s)) {
-      subjects.set(question.s, question);
-    } else if (question.s === "KHÁC" && question.field && fields.size < generalWarmupCount && !fields.has(question.field)) {
-      fields.set(question.field, question);
-    }
-    if (subjects.size === subjectGroups.size && fields.size === generalWarmupCount) break;
+    const episode = question.questionId?.split(" - ")[2];
+    if (/^\[\d{3}\]$/.test(episode)) pools.week.push(question);
+    else if (/^\[x\d{2}\]$/i.test(episode)) pools.month.push(question);
+    else if (/^\[xx\d\]$/i.test(episode)) pools.quarter.push(question);
   }
-  if (subjects.size !== subjectGroups.size || fields.size !== generalWarmupCount) return [];
 
-  const opening = shuffle([...subjects.values(), ...fields.values()]);
-  const openingQuestions = new Set(opening);
-  return opening.concat(ordered.filter(question => !openingQuestions.has(question)));
+  // Shuffle the subject slots independently of the episode difficulty.
+  const slots = shuffle([...subjectGroups.keys(), ...Array(generalWarmupCount).fill("KHÁC")]);
+  const fields = new Set();
+  const used = new Set();
+  for (let position = 1; position < 20; position++) {
+    const pool = position <= 7 ? pools.week : position < 15 ? pools.month : pools.quarter;
+    const subject = slots[position - 1];
+    const eligible = question => {
+      if (used.has(question)) return false;
+      if (!subject) return true;
+      if (question.s !== subject) return false;
+      return subject !== "KHÁC" || (question.field && !fields.has(question.field));
+    };
+    // Older partial banks may lack a subject at one level.
+    const next = pool.find(eligible) ?? ordered.find(eligible);
+    if (!next) break;
+    used.add(next);
+    if (next.field) fields.add(next.field);
+  }
+  return [...used, ...ordered.filter(question => !used.has(question))];
 }
 
 function finishCandidates(points, slots) {
@@ -535,31 +549,35 @@ function finishPractice(reason, cue) {
 function home() {
   app.innerHTML = `
     <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-content">
-        <div class="eyebrow">Sân chơi tri thức</div>
-        <h1 id="hero-title" tabindex="-1">Luyện tập<br><span>Olympia.</span></h1>
-        <p>Luyện phản xạ và kiến thức với hai phần thi Khởi động và Về đích.</p>
+      <div>
+        <div class="eyebrow">Thời Phong · LHP Olympia Club</div>
+        <h1 id="hero-title" tabindex="-1">Luyện tập<br>Olympia<span>.</span></h1>
       </div>
-      <figure class="hero-photo">
-        <img src="./vong-nguyet-que-vtv.webp" width="1400" height="933" alt="Vòng nguyệt quế vàng của Đường lên đỉnh Olympia 2026">
-      </figure>
+      <img src="./sac-diep.webp" width="1300" height="867" alt="Hoa điệp vàng bên tháp đồng hồ trường Lê Hồng Phong">
     </section>
-    <section class="choices" aria-labelledby="choices-title">
-      <h2 id="choices-title">Chọn phần luyện tập</h2>
-      <div class="mode-grid">
-        <article class="mode-card">
-          <div class="mode-top"><span class="mode-icon">${icon("warmup")}</span><h3>Khởi động</h3><span class="tag">${warmupSeconds} giây</span></div>
-          <p>Trả lời liên tiếp. Mỗi câu đúng được 10 điểm.</p>
-          ${button("Luyện Khởi động", "warmup")}
-        </article>
-        <article class="mode-card finish">
-          <div class="mode-top"><span class="mode-icon">${icon("finish")}</span><h3>Về đích</h3><span class="tag">3 câu</span></div>
-          <p>Chọn 20 hoặc 30 điểm cho từng câu. Có 20 giây để trả lời.</p>
-          ${button("Luyện Về đích", "finish")}
-        </article>
-      </div>
-      <div class="saved-entry">${button(`${bookmarkIcon} Câu hỏi đã lưu · ${numberFormat.format(savedQuestions.size)}`, "saved", "secondary")} ${document.querySelector("#daily-panel") ? button("Daily Quest", "daily") : ""}</div>
-    </section>`;
+    <div class="lobby">
+      <section class="choices" aria-labelledby="choices-title">
+        <h2 id="choices-title" class="eyebrow">Phần thi luyện tập</h2>
+        <button class="mode-link" data-action="warmup">
+          ${icon("warmup")}
+          <span>Khởi động<small>${warmupSeconds} giây · 10 điểm mỗi câu đúng</small></span>
+        </button>
+        <button class="mode-link" data-action="finish">
+          ${icon("finish")}
+          <span>Về đích<small>3 câu · Chọn gói sau khi vào thi</small></span>
+        </button>
+        <button class="saved-link" data-action="saved">
+          ${bookmarkIcon} Câu hỏi đã lưu <strong>${numberFormat.format(savedQuestions.size)}</strong>
+        </button>
+      </section>
+      ${document.querySelector("#daily-panel") ? `
+        <section class="daily-entry">
+          <div class="eyebrow">Thử thách hôm nay</div>
+          <h2>Daily Quest</h2>
+          <p>10 câu hỏi · 90 giây · 1 lượt mỗi ngày</p>
+          ${button("Vào Daily Quest", "daily")}
+        </section>` : ""}
+    </div>`;
 }
 
 function stageHead(subtitle, showScore = false) {
@@ -580,31 +598,47 @@ function packageControl(points, index) {
     </label>`).join("")}</div></fieldset>`;
 }
 
+// Follow the device until a player explicitly selects a warmup preference.
+const hitMedia = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+let hitPreference;
+try { hitPreference = localStorage.getItem("olympia-hit-motion"); } catch {}
+function syncHitMotion() {
+  document.body.dataset.hitMotion = hitPreference || (hitMedia?.matches ? "off" : "on");
+  const input = app.querySelector("#hit-motion");
+  if (input) input.checked = document.body.dataset.hitMotion === "on";
+}
+syncHitMotion();
+hitMedia?.addEventListener("change", syncHitMotion);
+
 function setup({ message = "" } = {}) {
   const warmup = state.mode === "warmup";
-  const enough = warmup ? byPoints.get(10).length > 0 : [20, 30].every(points =>
-    byPoints.get(points).length >= state.picks.filter(pick => pick === points).length);
+  const enough = warmup ? byPoints.get(10).length > 0 : [20, 30].some(points => byPoints.get(points).length);
   app.innerHTML = `<section class="stage">
     ${button("Trang chủ", "home", "quiet")}
     ${stageHead("Luyện tập")}
-    <div class="panel setup-card">
+    <div class="panel setup-card ${warmup ? "" : "package-stage"}">
     ${warmup ? `
       <h2>${warmupSeconds} giây Khởi động</h2>
       <ul class="instructions">
-        <li>Câu đầu tiên hiện ngay khi bạn bấm bắt đầu.</li>
+        <li>Tuần (1–7), tháng (8–14), quý (15–19). Từ câu 20, đề được chọn ngẫu nhiên.</li>
         <li>12 câu đầu trải đều 8 môn học và 4 lĩnh vực kiến thức chung.</li>
         <li>Nhấn Enter để nộp. Nếu ô trả lời trống, Enter sẽ bỏ qua câu.</li>
         <li>Đúng được 10 điểm. Sai hoặc bỏ qua được 0 điểm.</li>
-      </ul>` : `
+      </ul>
+      <label class="hit-setting">
+        <input id="hit-motion" type="checkbox" ${document.body.dataset.hitMotion === "on" ? "checked" : ""}>
+        Hiệu ứng chuyển động khi trả lời
+      </label>` : `
       <h2>Chọn gói câu hỏi</h2>
-      <p>Câu đầu xuất hiện khi nhạc mở đầu kết thúc. Thời gian đọc tính theo ${readingWordsPerSecond} từ/giây. Sau đó bạn có 20 giây để nhập và sửa đáp án.</p>
+      <p>Chọn 20 hoặc 30 điểm cho từng câu. Mỗi gói có cả KHTN và KHXH, tối đa một câu tính toán.</p>
       <div class="package">${state.picks.map(packageControl).join("")}</div>
-      <p>Tổng gói <strong class="package-total" id="package-total">${totalPackage()} điểm</strong></p>
-      <p>Mỗi gói có cả KHTN và KHXH, tối đa một câu tính toán.</p>`}
+      <p>Đọc đề ${readingWordsPerSecond} từ/giây · 20 giây trả lời · 2 giây chờ công bố</p>
+      <p class="package-status"><strong id="package-total" role="status">${packageLabel()}</strong></p>`}
     ${enough ? button(warmup ? "Bắt đầu" : "Xác nhận gói", "start") : '<p role="alert">Ngân hàng chưa có đủ câu cho lượt này.</p>'}
     ${message ? `<p role="alert">${safe(message)}</p>` : ""}
     </div>
   </section>`;
+  if (!warmup && enough) app.querySelector('[data-action="start"]').disabled = !packageComplete();
 }
 
 function roundProgress() {
@@ -626,6 +660,9 @@ function responsePanel() {
   const last = state.results.at(-1);
   const warmup = state.mode === "warmup";
   if (state.view === "waiting" || state.view === "reading") return "";
+  if (state.view === "locked") {
+    return `<div class="locked-answer" role="status">Đã chốt đáp án<strong>${safe(state.draft.trim() || "Không trả lời")}</strong></div>`;
+  }
   if (state.view === "feedback") {
     return `
       <div class="feedback" data-result="${last.correct ? "correct" : "wrong"}">
@@ -668,7 +705,7 @@ function round({ focus = true } = {}) {
         <div class="question-markers">
           <span class="tag">${state.mode === "warmup" ? `Câu ${state.index + 1}` : `${question.p} điểm`}</span>
           ${waiting ? "" : `<span>${safe(subject)}</span>`}
-          ${streak >= 3 ? `<span class="streak-badge" data-fire="${fireTier}">🔥 Chuỗi ${streak}</span>` : ""}
+          ${streak >= 3 ? `<span class="streak-badge" data-fire="${fireTier}">Chuỗi ${streak}</span>` : ""}
         </div>
         <div class="clock" id="clock">
           <span class="clock-label">${clockLabels[state.view]}</span>
@@ -732,9 +769,9 @@ function render({ focus = true } = {}) {
     if (!libraryView && state.view !== "home" && nav.dataset.nav === state.mode) nav.setAttribute("aria-current", "page");
     else nav.removeAttribute("aria-current");
   });
-  const views = { home, setup, waiting: round, reading: round, play: round, feedback: round, summary, saved: savedLibrary, practice: practiceRound, practiceSummary };
+  const views = { home, setup, waiting: round, reading: round, play: round, locked: round, feedback: round, summary, saved: savedLibrary, practice: practiceRound, practiceSummary };
   views[state.view]({ focus });
-  if (!["waiting", "reading", "play", "feedback"].includes(state.view)) {
+  if (!["waiting", "reading", "play", "locked", "feedback"].includes(state.view)) {
     document.dispatchEvent(new CustomEvent("olympia:streak", { detail: { streak: 0, fireTier: 0 } }));
   }
   if (focus && ["home", "setup", "summary", "saved", "practiceSummary"].includes(state.view)) focusHeading();
@@ -795,14 +832,15 @@ function advanceClock() {
     case "reading":
       state.draft = "";
       startPhase("play", finishTime);
-      gameSound.startFinishAnswer(state.deadline, finishTime);
+      gameSound.startFinishAnswer(state.deadline, finishTime, revealDelay);
       break;
-    case "play": {
+    case "play":
       if (state.mode === "warmup") finishRound(`Hết ${warmupSeconds} giây`, "timeout");
-      else {
-        const input = state.draft.trim();
-        recordResult(input, input ? "answer" : "timeout");
-      }
+      else startPhase("locked", revealDelay);
+      break;
+    case "locked": {
+      const input = state.draft.trim();
+      recordResult(input, input ? "answer" : "timeout");
       break;
     }
     case "feedback":
@@ -815,6 +853,7 @@ function advanceClock() {
 
 function startRound() {
   const warmup = state.mode === "warmup";
+  if (!warmup && !packageComplete()) return;
   const questions = warmup ? warmupQuestions() : finishQuestions(state.picks);
   if (questions.length === 0) {
     setup({ message: "Ngân hàng chưa có đủ câu phù hợp với thể lệ của lượt này." });
@@ -847,6 +886,60 @@ function submitWarmup(answer) {
   recordResult(input, input ? "answer" : "skip");
 }
 
+// Feedback belongs to this question's DOM and disappears on the next render.
+function showWarmupFeedback({ correct, earned }) {
+  const panel = app.querySelector(".question-panel");
+  const tier = Number(panel.dataset.fire);
+  const impact = document.createElement("div");
+  impact.className = "answer-impact";
+  impact.setAttribute("aria-hidden", "true"); // The live region already announces the result.
+  impact.dataset.result = correct ? "correct" : "wrong";
+  const band = panel.querySelector(".question-top").getBoundingClientRect();
+  const viewport = window.visualViewport;
+  const top = viewport?.offsetTop ?? 0;
+  const height = viewport?.height ?? window.innerHeight;
+  // Keep points visible even when the virtual keyboard pans the question offscreen.
+  const leave = app.querySelector(".stage > .quiet").getBoundingClientRect();
+  const compact = band.width < 760;
+  const y = compact ? leave.top + leave.height / 2 : band.top + band.height / 2;
+  if (compact) impact.classList.add("compact");
+  impact.style.top = `${y < top + 42 || y > top + height - 42 ? top + 58 : y}px`;
+  impact.innerHTML = correct
+    ? `<svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg><b>+${earned}</b> điểm`
+    : '<svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg><b>Ố ô!</b> Chưa đúng';
+  panel.after(impact);
+  setTimeout(() => impact.remove(), 980);
+  panel.dataset.impact = impact.dataset.result;
+  if (!correct || document.body.dataset.hitMotion !== "on") return;
+
+  app.querySelector(".score-number").classList.add("score-hit");
+  if (!tier) return;
+  const flare = document.createElement("div");
+  flare.className = "chain-flare";
+  flare.setAttribute("aria-hidden", "true");
+  // Paint behind the prompt, never over its letters or the input.
+  const bounds = panel.getBoundingClientRect();
+  const center = top + height * .5 - bounds.top;
+  flare.style.top = `${Math.max(65, Math.min(bounds.height - 65, center))}px`;
+  flare.style.width = `${46 + tier * 10}px`;
+  flare.innerHTML = `<svg viewBox="0 0 88 108">
+    <defs><linearGradient id="flare-heat" x2="0" y2="1">
+      <stop stop-color="#ffb125"/><stop offset=".42" stop-color="#ff4410"/><stop offset="1" stop-color="#ff9719"/>
+    </linearGradient></defs>
+    <path fill="url(#flare-heat)" d="M43 104C13 104-3 72 16 49Q16 63 25 61C34 47 13 35 44 3C39 28 71 34 63 60Q75 53 73 38C93 68 79 104 43 104"/>
+    <path fill="#ffde41" d="M44 102C22 103 17 78 29 65Q28 72 36 75C31 60 51 55 44 34C64 52 54 67 62 75Q66 72 67 64C76 87 60 102 44 102"/>
+    <path fill="#fffce4" d="M43 101C28 98 33 84 46 66C45 80 57 80 55 92Q52 102 43 101"/>
+  </svg>`;
+  for (let i = 0; i < 6 + tier * 3; i++) {
+    const spark = document.createElement("i");
+    spark.style.setProperty("--angle", `${360 * i / (6 + tier * 3)}deg`);
+    spark.style.setProperty("--travel", `${45 + tier * 8 + (i % 3) * 15}px`);
+    flare.append(spark);
+  }
+  panel.prepend(flare);
+  setTimeout(() => flare.remove(), 620);
+}
+
 function recordResult(input, reason) {
   const question = state.questions[state.index];
   const correct = reason === "answer" && matchesAnswer(input, question);
@@ -871,6 +964,7 @@ function recordResult(input, reason) {
     gameSound.playResult("warmup", cue);
     rememberQuestion(state.questions[state.index]);
     render();
+    if (reason === "answer") showWarmupFeedback(result);
   }
 }
 
@@ -881,6 +975,7 @@ function navigate(destination) {
   state.view = destination === "account" ? "home" : ["home", "saved"].includes(destination) ? destination : "setup";
   if (state.view === "setup") {
     state.mode = destination;
+    if (destination === "finish") state.picks = [null, null, null];
     gameSound.prepare(destination);
   }
   announcement.textContent = "";
@@ -945,10 +1040,17 @@ app.addEventListener("input", event => {
 });
 
 app.addEventListener("change", event => {
+  if (event.target.id === "hit-motion") {
+    hitPreference = event.target.checked ? "on" : "off";
+    syncHitMotion();
+    try { localStorage.setItem("olympia-hit-motion", hitPreference); } catch {}
+    return;
+  }
   const { pick } = event.target.dataset;
   if (pick === undefined) return;
   state.picks[Number(pick)] = Number(event.target.value);
-  app.querySelector("#package-total").textContent = `${totalPackage()} điểm`;
+  app.querySelector("#package-total").textContent = packageLabel();
+  app.querySelector('[data-action="start"]').disabled = !packageComplete();
 });
 
 document.addEventListener("click", event => {
@@ -1171,5 +1273,5 @@ reportForm.addEventListener("submit", async event => {
   }
 });
 
-document.querySelector("#bank-count").textContent = `${numberFormat.format(totals)} câu từ ngân hàng của bạn`;
+document.querySelector("#bank-count").textContent = `${numberFormat.format(totals)} câu hỏi trong ngân hàng`;
 render({ focus: false });

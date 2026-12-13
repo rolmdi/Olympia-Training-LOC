@@ -3,19 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#071b33">
-  <meta name="description" content="Luyện hai phần thi Khởi động và Về đích cùng Thời Phong - Le Hong Phong Olympia Club — Phiên bản Giáng sinh.">
+  <meta name="theme-color" content="#faf9f5">
+  <meta name="description" content="Luyện hai phần thi Khởi động và Về đích cùng Thời Phong - Le Hong Phong Olympia Club.">
   <title>Thời Phong · LHP Olympia Club</title>
   <link rel="icon" type="image/png" sizes="128x128" href="./lhp-logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=11">
+  <link rel="stylesheet" href="./style.css?v=14">
   <script src="./questions.js?v=7" defer></script>
   <script src="./appeal-patches.js?v=1" defer></script>
   <script src="./chemistry.js?v=7" defer></script>
   <script src="./sound.js" defer></script>
-  <script src="./app.js?v=9" defer></script>
+  <script src="./app.js?v=10" defer></script>
   <script src="./daily.js" defer></script>
 </head>
 <body data-mode="home">
@@ -27,6 +27,7 @@
       <span>✦ Thời Phong - Le Hong Phong Olympia Club</span>
       <span class="festive-sep" aria-hidden="true">❄</span>
       <span>Giáng sinh an lành - Đỉnh núi vinh danh</span>
+      <button id="snow-motion" type="button" hidden>Bật tuyết rơi</button>
     </div>
     <div class="header-inner">
       <button class="brand" data-action="home" aria-label="Thời Phong - LHP Olympia Club, trang chủ">
@@ -38,7 +39,7 @@
         <button data-action="finish" data-nav="finish">Về đích</button>
       </nav>
       <div class="header-actions">
-        <button class="snow-toggle" id="snow-toggle" type="button" aria-label="Hiệu ứng tuyết rơi" aria-pressed="true" title="Tắt tuyết rơi">
+        <button class="snow-toggle" id="snow-toggle" type="button" aria-label="Giao diện Giáng sinh" aria-pressed="true" title="Tắt giao diện Giáng sinh">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 2v20M4.93 7l14.14 10M19.07 7 4.93 17"/>
             <path d="m10 4 2 2 2-2M10 20l2-2 2 2M5 9.5l2.5-.5.5-2.5M19 14.5l-2.5.5-.5 2.5M5 14.5l2.5.5.5 2.5M19 9.5l-2.5-.5-.5-2.5"/>
@@ -65,128 +66,27 @@
   <div class="lhp-skyline" aria-hidden="true">
     <svg viewBox="0 0 1200 185" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <radialGradient id="towerHalo" cx="50%" cy="42%" r="45%">
-          <stop offset="0%" stop-color="#ffd984" stop-opacity="0.22"/>
-          <stop offset="55%" stop-color="#3c82c7" stop-opacity="0.1"/>
-          <stop offset="100%" stop-color="#071b33" stop-opacity="0"/>
-        </radialGradient>
-        <linearGradient id="campusWall" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#173e6a"/>
-          <stop offset="100%" stop-color="#0a203b"/>
-        </linearGradient>
-        <linearGradient id="towerWall" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#1d4b7d"/>
-          <stop offset="100%" stop-color="#0c2645"/>
-        </linearGradient>
-        <linearGradient id="indochineRoof" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#a8303e"/>
-          <stop offset="100%" stop-color="#5d1723"/>
-        </linearGradient>
-        <linearGradient id="archWarm" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#ffebb3" stop-opacity="0.95"/>
-          <stop offset="100%" stop-color="#f2a93b" stop-opacity="0.52"/>
-        </linearGradient>
-        <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#103457" stop-opacity="0.72"/>
-          <stop offset="100%" stop-color="#091f38"/>
-        </linearGradient>
-        <linearGradient id="hillMid" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#0d2a49"/>
-          <stop offset="100%" stop-color="#07192f"/>
-        </linearGradient>
-        <linearGradient id="hillFront" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#0a223d"/>
-          <stop offset="100%" stop-color="#06162b"/>
-        </linearGradient>
+        <path id="arch" d="M0 156 V132 C0 108 30 108 30 132 V156"/>
+        <g id="arcade" fill="#132f4b" stroke="#82a0bc">
+          <path d="M0 155 V106 H285 V155"/>
+          <path d="M-10 106 Q0 104 14 86 H265 Q274 102 294 106 Z" fill="#27465e"/>
+          <use href="#arch" x="14"/><use href="#arch" x="59"/><use href="#arch" x="104"/>
+          <use href="#arch" x="149"/><use href="#arch" x="194"/><use href="#arch" x="239"/>
+        </g>
+        <path id="fir" d="M0 148 V80 M-10 102 Q-3 96 0 80 Q3 96 10 102 M-16 119 Q-6 111 0 97 Q6 111 16 119 M-21 140 Q-7 128 0 113 Q7 128 21 140"/>
       </defs>
-
-      <!-- Soft twilight aura behind the LHP Clock Tower -->
-      <ellipse cx="600" cy="78" rx="340" ry="74" fill="url(#towerHalo)"/>
-
-      <!-- Distant sweeping winter hill -->
-      <path d="M0 156 C210 122 420 142 600 148 C780 154 980 120 1200 146 L1200 185 L0 185 Z" fill="url(#hillBack)"/>
-
-      <!-- Left & Right Two-Story Indochine Wings of THPT Chuyên Lê Hồng Phong -->
-      <g>
-        <!-- Wing walls -->
-        <path d="M250 172 V102 H565 V172 Z" fill="url(#campusWall)" stroke="#3d6fa3" stroke-opacity="0.4" stroke-width="1"/>
-        <path d="M635 172 V102 H950 V172 Z" fill="url(#campusWall)" stroke="#3d6fa3" stroke-opacity="0.4" stroke-width="1"/>
-        <!-- Gently curved Indochine hipped roofs on left & right wings -->
-        <path d="M240 104 Q395 92 566 98 L556 84 Q398 79 262 88 Z" fill="url(#indochineRoof)"/>
-        <path d="M262 88 Q398 79 556 84" fill="none" stroke="#dceeff" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round"/>
-        <path d="M634 98 Q805 92 960 104 L938 88 Q802 79 644 84 Z" fill="url(#indochineRoof)"/>
-        <path d="M644 84 Q802 79 938 88" fill="none" stroke="#dceeff" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round"/>
-        <!-- Cornice molding separating 1st and 2nd floor -->
-        <line x1="252" y1="127" x2="564" y2="127" stroke="#6aa0d6" stroke-opacity="0.32" stroke-width="1.2"/>
-        <line x1="636" y1="127" x2="948" y2="127" stroke="#6aa0d6" stroke-opacity="0.32" stroke-width="1.2"/>
-
-        <!-- Upper floor curved arched windows (Left & Right) -->
-        <g fill="url(#archWarm)" opacity="0.82">
-          <path d="M276 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M312 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M348 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M384 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M420 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M456 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M492 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M528 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M656 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M692 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M728 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M764 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M800 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M836 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M872 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
-          <path d="M908 122 V112 a8 8 0 0 1 16 0 V122 Z"/>
+      <g fill="none" stroke="#90adc6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M0 147 Q160 118 350 152 M850 152 Q1040 118 1200 147" opacity=".48"/>
+        <use href="#fir" x="196"/><use href="#fir" x="1004"/>
+        <use href="#arcade" x="266"/><use href="#arcade" x="649"/>
+        <g fill="#193854" stroke="#efce89">
+          <path d="M550 158 V112 H650 V158 M570 158 V137 C570 109 630 109 630 137 V158"/>
+          <path d="M535 112 Q557 106 573 92 H627 Q643 106 665 112 Z"/>
+          <path d="M574 92 V48 H626 V92"/>
+          <path d="M560 48 Q576 45 588 31 H612 Q624 45 640 48 Z"/>
+          <path d="M600 8 Q601 19 610 20 Q601 21 600 30 Q599 21 590 20 Q599 19 600 8" fill="#ffe4a1"/>
         </g>
-
-        <!-- Ground floor tall arched colonnade (Left & Right) -->
-        <g fill="url(#archWarm)">
-          <path d="M274 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
-          <path d="M310 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
-          <path d="M346 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
-          <path d="M382 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
-          <path d="M418 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
-          <path d="M454 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
-          <path d="M490 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
-          <path d="M526 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
-          <path d="M654 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
-          <path d="M690 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
-          <path d="M726 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
-          <path d="M762 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
-          <path d="M798 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
-          <path d="M834 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
-          <path d="M870 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
-          <path d="M906 166 V142 a10 10 0 0 1 20 0 V166 Z"/>
-        </g>
-      </g>
-
-      <!-- Iconic Central Clock Tower of THPT Chuyên Lê Hồng Phong (Ernest Hébrard Indochine style) -->
-      <g>
-        <!-- Tower main body -->
-        <path d="M562 174 V60 H638 V174 Z" fill="url(#towerWall)" stroke="#558cc4" stroke-opacity="0.5" stroke-width="1.1"/>
-        <!-- Side pilasters / buttresses -->
-        <rect x="562" y="60" width="8" height="112" fill="#23578f" fill-opacity="0.45"/>
-        <rect x="630" y="60" width="8" height="112" fill="#23578f" fill-opacity="0.45"/>
-
-        <!-- Lower sweeping Indochine eave roof -->
-        <path d="M548 63 Q572 56 578 46 H622 Q628 56 652 63 Q600 58 548 63 Z" fill="url(#indochineRoof)"/>
-        <path d="M548 63 Q572 56 578 46 H622 Q628 56 652 63" fill="none" stroke="#e6f2ff" stroke-opacity="0.65" stroke-width="1.3" stroke-linecap="round"/>
-
-        <!-- Upper belfry tier -->
-        <rect x="577" y="34" width="46" height="14" fill="#17416e" stroke="#558cc4" stroke-opacity="0.45" stroke-width="1"/>
-        <path d="M585 45 V39 a4 4 0 0 1 8 0 V45 Z" fill="#ffd984" fill-opacity="0.85"/>
-        <path d="M596 45 V38 a4 4 0 0 1 8 0 V45 Z" fill="#ffd984" fill-opacity="0.95"/>
-        <path d="M607 45 V39 a4 4 0 0 1 8 0 V45 Z" fill="#ffd984" fill-opacity="0.85"/>
-
-        <!-- Upper sweeping pagoda-style pitched roof & spire -->
-        <path d="M566 36 Q586 30 600 18 Q614 30 634 36 Q600 32 566 36 Z" fill="url(#indochineRoof)"/>
-        <path d="M566 36 Q586 30 600 18 Q614 30 634 36" fill="none" stroke="#eef6ff" stroke-opacity="0.72" stroke-width="1.4" stroke-linecap="round"/>
-        <line x1="600" y1="18" x2="600" y2="9" stroke="#f6c453" stroke-width="2" stroke-linecap="round"/>
-        <!-- Glowing Christmas star atop spire -->
-        <path d="M600 0 L602.2 4.8 L607.4 5.4 L603.5 8.9 L604.6 14 L600 11.4 L595.4 14 L596.5 8.9 L592.6 5.4 L597.8 4.8 Z" fill="#ffe89e"/>
-
-        <!-- Glowing Round Clock Face with Live Clock Hands -->
+        <g transform="translate(0 -11)">
         <circle cx="600" cy="81" r="14.5" fill="#fff7dd" stroke="#f6c453" stroke-width="2.2"/>
         <circle cx="600" cy="81" r="11.5" fill="none" stroke="#b58324" stroke-opacity="0.4" stroke-width="0.9"/>
         <g stroke="#07264a" stroke-linecap="round">
@@ -195,58 +95,20 @@
           <line x1="600" y1="93" x2="600" y2="90.8" stroke-width="1.2"/>
           <line x1="588" y1="81" x2="590.2" y2="81" stroke-width="1.2"/>
           <line id="lhp-hour-hand" x1="600" y1="81" x2="600" y2="74" stroke-width="2"/>
-          <line id="lhp-min-hand" x1="600" y1="81" x2="606.5" y2="76.5" stroke-width="1.4"/>
+          <line id="lhp-min-hand" x1="600" y1="81" x2="600" y2="71.5" stroke-width="1.4"/>
         </g>
         <circle cx="600" cy="81" r="1.7" fill="#b42334"/>
 
-        <!-- Twin slender tower windows below the clock -->
-        <path d="M582 126 V107 a6 6 0 0 1 12 0 V126 Z" fill="url(#archWarm)"/>
-        <path d="M606 126 V107 a6 6 0 0 1 12 0 V126 Z" fill="url(#archWarm)"/>
-
-        <!-- Grand central arched entrance portico -->
-        <path d="M578 172 V142 a22 22 0 0 1 44 0 V172 Z" fill="#102d4f" stroke="#f6c453" stroke-opacity="0.55" stroke-width="1.2"/>
-        <path d="M584 172 V145 a16 16 0 0 1 32 0 V172 Z" fill="url(#archWarm)"/>
+        </g>
+        <path d="M0 166 C231 139 417 156 600 156 S968 139 1200 166 V185 H0" fill="#102842" stroke="none"/>
+        <path d="M0 166 C231 139 417 156 600 156 S968 139 1200 166"/>
+        <path d="M0 180 Q290 144 628 174 T1200 165" opacity=".35"/>
       </g>
-
-      <!-- Mid-ground curved snow hills -->
-      <path d="M0 164 C180 144 380 168 600 164 C820 160 1015 142 1200 162 L1200 185 L0 185 Z" fill="url(#hillMid)"/>
-
-      <!-- Smooth curved snow-dusted Christmas pines (Left) -->
-      <g>
-        <path d="M88 168 C78 158 64 156 54 156 C67 144 74 134 78 128 C68 127 60 126 54 126 C68 115 76 105 81 96 C73 96 68 95 63 94 C76 82 84 68 88 54 C92 68 100 82 113 94 C108 95 103 96 95 96 C100 105 108 115 122 126 C116 126 108 127 98 128 C102 134 109 144 122 156 C112 156 98 158 88 168 Z" fill="#114b38"/>
-        <path d="M77 74 Q88 64 99 74 Q88 70 77 74 Z" fill="#eaf5ff" fill-opacity="0.72"/>
-        <circle class="skyline-ornament" cx="80" cy="108" r="2.3" fill="#ffd984"/>
-        <circle class="skyline-ornament" cx="96" cy="122" r="2.3" fill="#ff6b7a"/>
-        <circle class="skyline-ornament" cx="74" cy="140" r="2.5" fill="#7cd4ff"/>
-        <circle class="skyline-ornament" cx="102" cy="148" r="2.3" fill="#ffd984"/>
-        <!-- Second curved pine -->
-        <path d="M168 166 C160 158 148 157 141 157 C152 146 158 137 161 132 C153 131 147 130 142 130 C154 120 160 112 164 104 C157 104 153 103 149 102 C159 92 165 80 168 68 C171 80 177 92 187 102 C183 103 179 104 172 104 C176 112 182 120 194 130 C189 130 183 131 175 132 C178 137 184 146 195 157 C188 157 176 158 168 166 Z" fill="#0d3c2d"/>
-        <circle class="skyline-ornament" cx="163" cy="116" r="2" fill="#ff6b7a"/>
-        <circle class="skyline-ornament" cx="174" cy="138" r="2.2" fill="#ffd984"/>
-      </g>
-
-      <!-- Smooth curved snow-dusted Christmas pines (Right) -->
-      <g>
-        <path d="M1032 166 C1024 158 1012 157 1005 157 C1016 146 1022 137 1025 132 C1017 131 1011 130 1006 130 C1018 120 1024 112 1028 104 C1021 104 1017 103 1013 102 C1023 92 1029 80 1032 68 C1035 80 1041 92 1051 102 C1047 103 1043 104 1036 104 C1040 112 1046 120 1058 130 C1053 130 1047 131 1039 132 C1042 137 1048 146 1059 157 C1052 157 1040 158 1032 166 Z" fill="#0d3c2d"/>
-        <circle class="skyline-ornament" cx="1028" cy="116" r="2" fill="#7cd4ff"/>
-        <circle class="skyline-ornament" cx="1038" cy="138" r="2.2" fill="#ffd984"/>
-        <!-- Second curved pine -->
-        <path d="M1112 168 C1102 158 1088 156 1078 156 C1091 144 1098 134 1102 128 C1092 127 1084 126 1078 126 C1092 115 1100 105 1105 96 C1097 96 1092 95 1087 94 C1100 82 1108 68 1112 54 C1116 68 1124 82 1137 94 C1132 95 1127 96 1119 96 C1124 105 1132 115 1146 126 C1140 126 1132 127 1122 128 C1126 134 1133 144 1146 156 C1136 156 1122 158 1112 168 Z" fill="#114b38"/>
-        <path d="M1101 74 Q1112 64 1123 74 Q1112 70 1101 74 Z" fill="#eaf5ff" fill-opacity="0.72"/>
-        <circle class="skyline-ornament" cx="1104" cy="108" r="2.3" fill="#ff6b7a"/>
-        <circle class="skyline-ornament" cx="1120" cy="122" r="2.3" fill="#ffd984"/>
-        <circle class="skyline-ornament" cx="1098" cy="142" r="2.4" fill="#ffd984"/>
-        <circle class="skyline-ornament" cx="1124" cy="148" r="2.3" fill="#7cd4ff"/>
-      </g>
-
-      <!-- Foreground velvety curved snow drift sweeping smoothly into footer -->
-      <path d="M0 172 C240 156 460 180 680 170 C900 160 1050 178 1200 168 L1200 185 L0 185 Z" fill="url(#hillFront)"/>
-      <path d="M0 172 C240 156 460 180 680 170 C900 160 1050 178 1200 168" fill="none" stroke="#cfe8ff" stroke-opacity="0.28" stroke-width="1.5"/>
     </svg>
   </div>
   <footer class="site-footer">
     <div class="footer-inner">
-      <span>Thời Phong · Le Hong Phong Olympia Club · Giáng sinh an lành ❄</span><span id="bank-count"></span>
+      <span>Thời Phong · Le Hong Phong Olympia Club</span><span id="bank-count"></span>
     </div>
   </footer>
   <div id="announcement" class="sr-only" role="status"></div>
@@ -292,6 +154,7 @@
     <div id="tutor-follow-up-answer" class="tutor-response" aria-live="polite" hidden></div>
   </dialog>
   <script>
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     (() => {
       const canvas = document.getElementById("snow-canvas");
       const toggle = document.getElementById("snow-toggle");
@@ -299,9 +162,19 @@
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      let enabled = true;
+      const vietnamMonth = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Ho_Chi_Minh", month: "numeric"
+      }).format();
+      const december = vietnamMonth === "12";
+      const preferenceKey = december ? "olympia-winter-december" : "olympia-winter";
+      const motionButton = document.getElementById("snow-motion");
+      let allowMotion = true;
+      let enabled = december;
       try {
-        enabled = localStorage.getItem("olympia-snow") !== "off";
+        allowMotion = localStorage.getItem("olympia-snow-motion") !== "off";
+        const preference = localStorage.getItem(preferenceKey);
+        if (preference !== null) enabled = preference === "on";
+        else if (localStorage.getItem("olympia-snow") === "on") enabled = true;
       } catch {}
 
       let width = 0;
@@ -316,7 +189,7 @@
           x: Math.random() * width,
           y: randomY ? Math.random() * height : -12,
           r: isCrystal ? 3.8 + Math.random() * 2.8 : 1.4 + layer * 2.6,
-          vy: 0.45 + layer * 1.15,
+          vy: 0.75 + layer * 1.35,
           vx: (Math.random() - 0.5) * 0.45,
           sway: 0.35 + Math.random() * 0.55,
           phase: Math.random() * Math.PI * 2,
@@ -328,7 +201,7 @@
       }
 
       function createFlakes() {
-        const count = width < 640 ? 45 : 88;
+        const count = width < 640 ? 26 : 62;
         flakes = Array.from({ length: count }, () => makeFlake(true));
       }
 
@@ -356,26 +229,32 @@
         canvas.width = Math.floor(width * dpr);
         canvas.height = Math.floor(height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        if (!flakes.length) createFlakes();
+        createFlakes();
+        if (enabled && !rafId) tick();
       }
 
-      function tick() {
+      // Keep the fall speed consistent across refresh rates and after tab switches.
+      let lastSnowFrame = 0;
+      function tick(now = performance.now()) {
         rafId = 0;
         if (!enabled || document.hidden) return;
+        const step = Math.max(0, Math.min(100, now - lastSnowFrame)) * .06;
+        lastSnowFrame = now;
         ctx.clearRect(0, 0, width, height);
         for (let i = 0; i < flakes.length; i++) {
           const f = flakes[i];
-          f.phase += 0.016;
-          f.rot += f.rotSpeed;
-          f.y += f.vy;
-          f.x += f.vx + Math.sin(f.phase) * f.sway;
-          if (f.y > height + 12) {
-            flakes[i] = makeFlake(false);
-            continue;
+          if (allowMotion) {
+            f.phase += 0.016 * step;
+            f.rot += f.rotSpeed * step;
+            f.y += f.vy * step;
+            f.x += (f.vx + Math.sin(f.phase) * f.sway) * step;
+            if (f.y > height + 12) {
+              flakes[i] = makeFlake(false);
+              continue;
+            }
+            if (f.x > width + 12) f.x = -12;
+            else if (f.x < -12) f.x = width + 12;
           }
-          if (f.x > width + 12) f.x = -12;
-          else if (f.x < -12) f.x = width + 12;
-
           if (f.crystal) {
             drawCrystal(f.x, f.y, f.r, f.rot, f.alpha);
           } else {
@@ -385,31 +264,38 @@
             ctx.fill();
           }
         }
-        rafId = requestAnimationFrame(tick);
+        if (allowMotion) rafId = requestAnimationFrame(tick);
       }
 
       function syncUI() {
         toggle.setAttribute("aria-pressed", enabled ? "true" : "false");
-        toggle.title = enabled ? "Tắt tuyết rơi" : "Bật tuyết rơi";
+        toggle.title = enabled ? "Tắt giao diện Giáng sinh" : "Bật giao diện Giáng sinh";
+        document.body.classList.toggle("winter", enabled);
+        document.dispatchEvent(new Event("olympia:season"));
         canvas.hidden = !enabled;
-        if (!enabled) {
-          if (rafId) cancelAnimationFrame(rafId);
-          rafId = 0;
-          ctx.clearRect(0, 0, width, height);
-        } else if (!rafId) {
-          rafId = requestAnimationFrame(tick);
-        }
+        motionButton.hidden = !enabled;
+        motionButton.textContent = allowMotion ? "Dừng tuyết rơi" : "Bật tuyết rơi";
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+        if (enabled) tick();
+        else ctx.clearRect(0, 0, width, height);
       }
+
+      motionButton.addEventListener("click", () => {
+        allowMotion = !allowMotion;
+        try { localStorage.setItem("olympia-snow-motion", allowMotion ? "on" : "off"); } catch {}
+        syncUI();
+      });
 
       toggle.addEventListener("click", () => {
         enabled = !enabled;
         try {
-          localStorage.setItem("olympia-snow", enabled ? "on" : "off");
+          localStorage.setItem(preferenceKey, enabled ? "on" : "off");
         } catch {}
         syncUI();
       });
       document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && enabled && !rafId) rafId = requestAnimationFrame(tick);
+        if (!document.hidden && enabled && !rafId) tick();
       });
       window.addEventListener("resize", resize);
       resize();
@@ -424,10 +310,10 @@
       if (!ctx) return;
 
       const tierConfig = {
-        1: { spawn: 7, max: 110, size: 15, flameH: 36, life: 0.78, speed: 1.85, blueTip: false, burst: 22 },
-        2: { spawn: 12, max: 180, size: 20, flameH: 54, life: 0.96, speed: 2.5, blueTip: false, burst: 30 },
-        3: { spawn: 18, max: 260, size: 25, flameH: 74, life: 1.15, speed: 3.25, blueTip: false, burst: 38 },
-        4: { spawn: 26, max: 360, size: 31, flameH: 98, life: 1.34, speed: 4.1, blueTip: true, burst: 48 }
+        1: { max: 48, flameH: 28, speed: 1.85, burst: 10 },
+        2: { max: 78, flameH: 51, speed: 2.5, burst: 16 },
+        3: { max: 104, flameH: 79, speed: 3.25, burst: 22 },
+        4: { max: 140, flameH: 110, speed: 4.1, burst: 30 }
       };
 
       let tier = 0;
@@ -452,112 +338,99 @@
         for (let i = 0; i < cfg.burst; i++) {
           const edge = Math.random();
           let x, y, vx, vy;
-          if (edge < 0.52) {
+          if (edge < 0.40) {
             x = rect.left + Math.random() * w;
             y = rect.top + (Math.random() - 0.5) * 6;
             vx = (Math.random() - 0.5) * 4.8;
             vy = -(2.4 + Math.random() * cfg.speed * 1.45);
-          } else if (edge < 0.76) {
+          } else if (edge < 0.63) {
             x = rect.left + (Math.random() - 0.5) * 6;
             y = rect.top + Math.random() * h;
             vx = -(1.6 + Math.random() * 3.4);
             vy = -(1.4 + Math.random() * cfg.speed);
-          } else {
+          } else if (edge < .86) {
             x = rect.right + (Math.random() - 0.5) * 6;
             y = rect.top + Math.random() * h;
             vx = 1.6 + Math.random() * 3.4;
             vy = -(1.4 + Math.random() * cfg.speed);
-          }
-          particles.push({
-            x, y, vx, vy,
-            w: 3 + Math.random() * 3.2,
-            h: 8 + Math.random() * 10,
-            life: 0,
-            maxLife: 0.45 + Math.random() * 0.5,
-            kind: "spark",
-            sway: (Math.random() - 0.5) * 4,
-            blue: cfg.blueTip && Math.random() > 0.5
-          });
-        }
-      }
-
-      function spawnPerimeter(rect, cfg) {
-        const w = rect.width;
-        const h = rect.height;
-        const perim = 2 * (w + h);
-        for (let i = 0; i < cfg.spawn; i++) {
-          if (particles.length >= cfg.max) break;
-          const r = Math.random();
-          let x, y, vx, vy;
-          const pos = Math.random() * (perim + w * 1.1);
-          if (pos < w * 2.1) {
-            x = rect.left + Math.random() * w;
-            y = rect.top + (Math.random() - 0.35) * 6;
-            vx = (Math.random() - 0.5) * 1.3;
-            vy = -(cfg.speed * (0.9 + Math.random() * 0.75));
           } else {
-            const p = pos - w * 2.1;
-            if (p < h) {
-              x = rect.left + (Math.random() - 0.7) * 6;
-              y = rect.top + Math.random() * h;
-              vx = -(0.5 + Math.random() * 1.1);
-              vy = -(cfg.speed * (0.75 + Math.random() * 0.7));
-            } else if (p < 2 * h) {
-              x = rect.right + (Math.random() - 0.3) * 6;
-              y = rect.top + Math.random() * h;
-              vx = 0.5 + Math.random() * 1.1;
-              vy = -(cfg.speed * (0.75 + Math.random() * 0.7));
-            } else {
-              x = rect.left + Math.random() * w;
-              y = rect.bottom + (Math.random() - 0.4) * 6;
-              vx = (Math.random() - 0.5) * 1.5;
-              vy = 0.25 + Math.random() * 0.5 - cfg.speed * 0.4;
-            }
+            x = rect.left + Math.random() * w;
+            y = rect.bottom;
+            vx = (Math.random() - .5) * 1.8;
+            vy = -(.65 + Math.random() * .9);
           }
-          const kind = r > 0.76 ? "spark" : r > 0.36 ? "tongue" : "glow";
           particles.push({
-            x, y, vx, vy,
-            w: kind === "spark" ? 2.2 + Math.random() * 2.4 : cfg.size * (0.55 + Math.random() * 0.65),
-            h: kind === "tongue" ? cfg.flameH * (0.65 + Math.random() * 0.65) : cfg.size,
-            life: 0,
-            maxLife: kind === "spark" ? 0.5 + Math.random() * 0.5 : cfg.life * (0.68 + Math.random() * 0.5),
-            kind,
-            sway: (Math.random() - 0.5) * 6,
-            blue: cfg.blueTip && (kind === "spark" || kind === "tongue") && Math.random() > 0.68
+            x, y, vx, vy, life: 0, w: 2 + Math.random() * 3.2,
+            maxLife: .38 + Math.random() * .52, sway: Math.random() * 6
           });
         }
       }
 
-      function drawFlameTongue(p, t, alpha) {
-        const baseW = p.w * (1 - t * 0.55);
-        const h = p.h * (1 - t * 0.4);
-        const tilt = Math.sin(p.life * 16 + p.sway) * (6 + tier * 2.5);
-        const tipX = p.x + tilt;
-        const tipY = p.y - h;
-        const grad = ctx.createLinearGradient(p.x, p.y + 4, tipX, tipY);
-        if (p.blue) {
-          grad.addColorStop(0, `rgba(255, 250, 215, ${alpha * 0.95})`);
-          grad.addColorStop(0.5, `rgba(110, 210, 255, ${alpha * 0.78})`);
-          grad.addColorStop(1, "rgba(60, 140, 255, 0)");
-        } else if (tier >= 4) {
-          grad.addColorStop(0, `rgba(255, 252, 225, ${alpha})`);
-          grad.addColorStop(0.38, `rgba(255, 175, 40, ${alpha * 0.9})`);
-          grad.addColorStop(0.75, `rgba(235, 50, 25, ${alpha * 0.55})`);
-          grad.addColorStop(1, "rgba(180, 20, 20, 0)");
-        } else {
-          grad.addColorStop(0, `rgba(255, 232, 130, ${alpha * 0.95})`);
-          grad.addColorStop(0.45, `rgba(255, 110, 25, ${alpha * 0.8})`);
-          grad.addColorStop(1, "rgba(195, 25, 25, 0)");
+      // Each tongue has its own growth cycle. Offset the tips so the fire curls
+      // upwards on both sides instead of moving like a row of identical teeth.
+      function flameEdge(length, reach, time, gap, lift = 0) {
+        const count = Math.ceil(length / (33 - tier * 3));
+        const span = length / count;
+        const heat = ctx.createLinearGradient(0, 0, 0, -reach);
+        heat.addColorStop(0, "#ffb329");
+        heat.addColorStop(.42, "#ff590e");
+        heat.addColorStop(1, "#ef291700");
+        const colors = [heat, tier >= 3 ? "#ffcc36" : "#ff9620", "#fff7b8"];
+        for (const [layer, color] of colors.entries()) {
+          ctx.beginPath();
+          for (let i = 0; i < count; i++) {
+            const seed = i * 2.399 + lift;
+            const phase = time * (5 + tier * .7 + Math.cos(seed) * 1.4) + seed * 2;
+            const x = (i + .5 + .2 * Math.sin(phase)) * span;
+            const clearance = gap ? Math.min(x - gap.start, gap.end - x) : reach;
+            const limit = gap ? Math.min(reach, gap.base + Math.max(0, clearance) * .78) : reach;
+            const pulse = .54 + .3 * Math.sin(phase) + .16 * Math.sin(phase * 1.67 + seed);
+            const h = limit * pulse * [1, .62, .27][layer] + 2;
+            const w = Math.min(span * (.95 - layer * .21), x, length - x);
+            const drift = lift * h * .78 + Math.sin(phase * .86) * h * .38;
+            const tip = Math.max(0, Math.min(length, x + drift));
+            const curl = Math.cos(phase + seed) * Math.min(h * .6, span);
+            ctx.moveTo(x - w, 0);
+            ctx.bezierCurveTo(x - w * .6, -h * .54, x + curl, -h * .28, tip, -h);
+            ctx.bezierCurveTo(tip + w * .35, -h * .56, x + w + curl * .5, -h * .54, x + w, 0);
+          }
+          ctx.fillStyle = color;
+          ctx.fill();
         }
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.moveTo(p.x - baseW, p.y);
-        ctx.quadraticCurveTo(p.x - baseW * 0.9 + tilt * 0.35, p.y - h * 0.55, tipX, tipY);
-        ctx.quadraticCurveTo(p.x + baseW * 0.9 + tilt * 0.35, p.y - h * 0.55, p.x + baseW, p.y);
-        ctx.closePath();
-        ctx.fill();
       }
 
+      function drawFrame(rect, cfg, time) {
+        ctx.save();
+        ctx.translate(rect.left, rect.top);
+        ctx.strokeStyle = tier >= 3 ? "#fff3aa" : "#ffaf24";
+        ctx.lineWidth = 3;
+        ctx.shadowColor = "#ff5400";
+        ctx.shadowBlur = 10 + 5 * tier;
+        ctx.beginPath();
+        ctx.roundRect(0, 0, rect.width, rect.height, 10);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        const header = document.querySelector(".stage-head");
+        const title = header.firstElementChild.getBoundingClientRect();
+        const score = header.lastElementChild.getBoundingClientRect();
+        flameEdge(rect.width, cfg.flameH, time, {
+          start: title.right - rect.left + 10,
+          end: score.left - rect.left - 10,
+          base: Math.max(6, rect.top - Math.max(title.bottom, score.bottom) - 4)
+        });
+        ctx.save();
+        ctx.translate(0, rect.height);
+        ctx.rotate(-Math.PI / 2);
+        flameEdge(rect.height, Math.min(rect.left - 2, cfg.flameH * .55), time, null, 1);
+        ctx.restore();
+        ctx.translate(rect.width, 0);
+        ctx.rotate(Math.PI / 2);
+        flameEdge(rect.height, Math.min(width - rect.right - 2, cfg.flameH * .55), time + 1, null, -1);
+        ctx.restore();
+      }
+
+      let lastFrame = 0;
+      let nextBurst = 0;
       function tick() {
         rafId = 0;
         if (!tier || document.hidden || document.body.dataset.daily === "true") {
@@ -573,13 +446,23 @@
         }
         const rect = panel.getBoundingClientRect();
         const cfg = tierConfig[tier] || tierConfig[1];
-        spawnPerimeter(rect, cfg);
-
+        if (document.body.dataset.hitMotion !== "on") {
+          particles.length = 0;
+          ctx.clearRect(0, 0, width, height);
+          drawFrame(rect, cfg, 0);
+          return;
+        }
+        const now = performance.now();
+        const dt = Math.min(.05, (now - lastFrame) / 1000);
+        lastFrame = now;
+        if (now >= nextBurst && particles.length < cfg.max) {
+          spawnBurst(rect, cfg);
+          nextBurst = now + 300 - tier * 34;
+        }
         ctx.clearRect(0, 0, width, height);
+        drawFrame(rect, cfg, now / 1000);
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
-
-        const dt = 0.016;
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
           p.life += dt;
@@ -588,34 +471,13 @@
             continue;
           }
           const t = p.life / p.maxLife;
-          p.x += p.vx + Math.sin(p.life * 13 + i) * 0.55;
-          p.y += p.vy;
-          p.vy -= 0.045;
-
-          const alpha = (1 - t) * (p.kind === "spark" ? 0.95 : p.kind === "tongue" ? 0.68 : 0.42);
-          if (p.kind === "tongue") {
-            drawFlameTongue(p, t, alpha);
-          } else if (p.kind === "spark") {
-            const radius = p.w * (1 - t * 0.45);
-            if (radius <= 0.3) continue;
-            ctx.fillStyle = p.blue
-              ? `rgba(120, 215, 255, ${alpha})`
-              : t < 0.35 ? `rgba(255, 245, 185, ${alpha})` : `rgba(255, 125, 30, ${alpha})`;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
-            ctx.fill();
-          } else {
-            const radius = p.w * (1 - t * 0.5);
-            if (radius <= 0.4) continue;
-            const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radius);
-            grad.addColorStop(0, `rgba(255, 232, 130, ${alpha})`);
-            grad.addColorStop(0.48, `rgba(255, 110, 22, ${alpha * 0.78})`);
-            grad.addColorStop(1, "rgba(195, 25, 25, 0)");
-            ctx.fillStyle = grad;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
-            ctx.fill();
-          }
+          p.x += (p.vx + Math.sin(p.life * 13 + p.sway)) * dt * 34;
+          p.y += p.vy * dt * 34;
+          ctx.globalAlpha = (1 - t) * .95;
+          ctx.fillStyle = t < .32 ? "#fff1a1" : "#ff7816";
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, p.w * .43, p.w * (1 + .16 * tier), Math.atan2(-p.vx, p.vy), 0, Math.PI * 2);
+          ctx.fill();
         }
         ctx.restore();
         rafId = requestAnimationFrame(tick);
@@ -624,13 +486,17 @@
       document.addEventListener("olympia:streak", event => {
         const streak = event.detail?.streak || 0;
         const nextTier = event.detail?.fireTier || 0;
-        if (nextTier > 0 && streak > prevStreak) {
+        if (document.body.dataset.hitMotion === "on" && nextTier > 0 && streak > prevStreak) {
           const panel = document.querySelector(".question-panel");
           if (panel) spawnBurst(panel.getBoundingClientRect(), tierConfig[nextTier] || tierConfig[1]);
         }
         prevStreak = streak;
         tier = nextTier;
-        if (!tier) {
+        syncFire();
+      });
+
+      function syncFire() {
+        if (!tier || document.hidden) {
           if (rafId) cancelAnimationFrame(rafId);
           rafId = 0;
           particles.length = 0;
@@ -638,13 +504,13 @@
         } else if (!rafId) {
           rafId = requestAnimationFrame(tick);
         }
-      });
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && tier && !rafId) {
-          rafId = requestAnimationFrame(tick);
-        }
-      });
-      window.addEventListener("resize", resize);
+      }
+      reducedMotion.addEventListener("change", syncFire);
+      document.addEventListener("visibilitychange", syncFire);
+      window.addEventListener("resize", () => { resize(); syncFire(); });
+      window.addEventListener("scroll", () => {
+        if (tier && document.body.dataset.hitMotion !== "on") syncFire();
+      }, { passive: true });
       resize();
     })();
   </script>
@@ -812,12 +678,20 @@
       }
 
       if (canvas && ctx) {
-        document.addEventListener("visibilitychange", () => {
-          if (!document.hidden && !rafId) rafId = requestAnimationFrame(tick);
-        });
+        function syncSky() {
+          if (document.hidden || reducedMotion.matches || !document.body.classList.contains("winter")) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+          } else if (!rafId) {
+            resize();
+            rafId = requestAnimationFrame(tick);
+          }
+        }
+        reducedMotion.addEventListener("change", syncSky);
+        document.addEventListener("visibilitychange", syncSky);
+        document.addEventListener("olympia:season", syncSky);
         window.addEventListener("resize", resize);
-        resize();
-        rafId = requestAnimationFrame(tick);
+        syncSky();
       }
       updateClockHands();
       setInterval(updateClockHands, 30000);

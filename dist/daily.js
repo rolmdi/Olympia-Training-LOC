@@ -168,10 +168,9 @@
       data.total + ' điểm</strong></p>' + myResult +
       (shown.leaderboard.length ? '<ol class="daily-rank-list" role="list">' + shown.leaderboard.map((row, index) => {
         const rank = index + 1;
-        const medal = ["🥇", "🥈", "🥉"][index];
         const self = row.self ?? row.code === data.code;
         return '<li class="daily-rank-row" data-rank="' + rank + '">' +
-          '<span class="daily-rank-place" role="img" aria-label="Hạng ' + rank + '">' + (medal ?? rank) + '</span>' +
+          '<span class="daily-rank-place" role="img" aria-label="Hạng ' + rank + '">' + rank + '</span>' +
           '<span class="daily-rank-name">' + safe(row.username ?? row.code) +
           (self ? ' <span class="daily-rank-self">Bạn</span>' : '') + '</span>' +
           '<strong class="daily-rank-points">' + row.points + ' điểm</strong></li>';

@@ -17,7 +17,7 @@ const assets = Object.fromEntries(await Promise.all([
   ...["20Seconds", "CorrectAnswer", "CorrectFinish", "FinishTurn", "MainTime", "StartTurn", "WrongAnswer", "WrongFinish"]
     .map(name => [`audio/${name}.mp3`, "audio/mpeg"]),
   ["lhp-logo.png", "image/png"],
-  ["vong-nguyet-que-vtv.webp", "image/webp"]
+  ["sac-diep.webp", "image/webp"]
 ].map(async ([file, type]) => ["/" + file, {
   type, base64: (await readFile("dist/" + file)).toString("base64")
 }])));
