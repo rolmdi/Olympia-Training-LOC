@@ -330,6 +330,8 @@ function normalizeMathNotation(text) {
 }
 
 function matchesAnswer(input, question) {
+  // Honor explicitly listed variants, including formula spellings, before specialized grading.
+  if (question.alias?.includes(input.trim())) return true;
   if (question.chemical) return matchesChemicalAnswer(input, question.chemical, question);
   const entered = normalize(input);
   const answers = [question.a, ...(question.alias ?? [])];
