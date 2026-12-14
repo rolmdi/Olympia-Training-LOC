@@ -43,11 +43,33 @@ const tutor = await readFile("worker/tutor.mjs", "utf8");
 const daily = await readFile("worker/daily.mjs", "utf8");
 const sandbox = { window: {} };
 runInNewContext(await readFile("dist/questions.js", "utf8"), sandbox);
-runInNewContext(await readFile("dist/appeal-patches.js", "utf8"), sandbox);
+const patches = await readFile("dist/appeal-patches.js", "utf8");
 const bank = sandbox.window.QUESTION_BANK;
 if (cloudflare) {
   const target = "dist/cloudflare";
   await rm(target, { recursive: true, force: true });
+  // Keep the original full asset for Worker lookups and as a browser fallback.
+  const parts = [];
+  const folder = dirname(clientPaths.get("questions.js"));
+  await mkdir(target + "/assets" + folder, { recursive: true });
+  for (let offset = 0; offset < bank.length; offset += 1600) {
+    const rows = bank.slice(offset, offset + 1600);
+    const path = folder + "/bank-" + parts.length + ".json";
+    await writeFile(target + "/assets" + path, JSON.stringify(rows));
+    parts.push({ path, size: rows.length });
+  }
+  runInNewContext(patches, sandbox);
+  const scripts = [];
+  const withoutScripts = publishedHtml.replace(/<script src="([^"]+)" defer><\/script>/g, (_, src) => {
+    if (src !== clientPaths.get("questions.js")) scripts.push(src);
+    return "";
+  });
+  const manifest = { parts, count: bank.length, fallback: clientPaths.get("questions.js"), scripts };
+  const loader = (await readFile("scripts/load-questions.js", "utf8")).replace("QUESTION_MANIFEST", JSON.stringify(manifest));
+  const page = withoutScripts.replace("</body>", () => `<script>
+${loader}</script>
+</body>`);
+  assets["/index.html"].base64 = Buffer.from(page).toString("base64");
   for (const [publicPath, sourcePath] of Object.entries({
     ...Object.fromEntries(Object.keys(assets).map(path => [path, path])),
     ...assetAliases
@@ -85,6 +107,7 @@ if (cloudflare) {
   process.exit(0);
 }
 
+runInNewContext(patches, sandbox);
 const questionInfo = bank.map(({ q, a, p, e, questionId }) => ({ q, a, p, e, questionId }));
 const dailyBank = JSON.parse(await readFile("worker/daily-bank.json", "utf8").catch(error => {
   if (error.code !== "ENOENT") throw error;
