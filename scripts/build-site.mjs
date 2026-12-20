@@ -14,7 +14,11 @@ const assets = Object.fromEntries(await Promise.all([
   ["chemistry.js", "text/javascript; charset=utf-8"],
   ["daily.js", "text/javascript; charset=utf-8"],
   ["sound.js", "text/javascript; charset=utf-8"],
-  ...["20Seconds", "CorrectAnswer", "CorrectFinish", "FinishTurn", "MainTime", "StartTurn", "WrongAnswer", "WrongFinish"]
+  ["tang-toc-data.js", "text/javascript; charset=utf-8"],
+  ["tang-toc-engine.js", "text/javascript; charset=utf-8"],
+  ["tang-toc-ui.js", "text/javascript; charset=utf-8"],
+  ...["20Seconds", "CorrectAnswer", "CorrectFinish", "FinishTurn", "MainTime", "StartTurn", "WrongAnswer", "WrongFinish",
+    "TangTocStartRound", "TangTocQuestionShowing", "TangToc20Seconds", "TangToc30Seconds", "TangTocAnswerShowing", "TangTocCorrect", "TangTocWrong", "TangTocFinishRound"]
     .map(name => [`audio/${name}.mp3`, "audio/mpeg"]),
   ["lhp-logo.png", "image/png"],
   ["sac-diep.webp", "image/webp"]

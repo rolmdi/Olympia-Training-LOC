@@ -6,7 +6,17 @@ const gameSound = (() => {
   const preference = "olympia-sound";
   const recordings = {
     warmup: { track: "MainTime", correct: "CorrectAnswer", wrong: "WrongAnswer", timeout: "FinishTurn" },
-    finish: { track: "StartTurn", answer: "20Seconds", correct: "CorrectFinish", wrong: "WrongFinish" }
+    finish: { track: "StartTurn", answer: "20Seconds", correct: "CorrectFinish", wrong: "WrongFinish" },
+    tangtoc: {
+      startRound: "TangTocStartRound",
+      questionShowing: "TangTocQuestionShowing",
+      answer20: "TangToc20Seconds",
+      answer30: "TangToc30Seconds",
+      answerShowing: "TangTocAnswerShowing",
+      correct: "TangTocCorrect",
+      wrong: "TangTocWrong",
+      finishRound: "TangTocFinishRound"
+    }
   };
   // Each note is [offset, frequency, duration, gain, waveform].
   const cues = {
@@ -15,8 +25,9 @@ const gameSound = (() => {
   };
   const buffers = new Map();
   const playing = new Set();
-  const track = { request: null, source: null };
-  const effect = { request: null, source: null };
+  const track = { request: null, source: null, onInterrupted: null };
+  const effect = { request: null, source: null, onInterrupted: null };
+  const trackEndWaiters = new Set();
   let enabled = true;
   let context;
   let output;
@@ -68,14 +79,27 @@ const gameSound = (() => {
   }
 
   function stopRecording(channel) {
+    const interrupted = channel.onInterrupted;
     channel.request = null;
-    channel.source?.stop();
-    channel.source = null;
+    channel.onInterrupted = null;
+    if (channel.source) {
+      const src = channel.source;
+      channel.source = null;
+      try { src.stop(); } catch {}
+    }
+    if (interrupted) interrupted();
+  }
+
+  function flushTrackWaiters(info) {
+    const waiters = [...trackEndWaiters];
+    trackEndWaiters.clear();
+    for (const waiter of waiters) waiter(info);
   }
 
   function stopTrack() {
     timing = null;
     stopRecording(track);
+    trackEndWaiters.clear();
   }
 
   function silence() {
@@ -103,7 +127,7 @@ const gameSound = (() => {
         const options = playbackOptions(buffer);
         if (!options) return;
 
-        const { level, offset = 0, duration, loop = false } = options;
+        const { level, offset = 0, duration, loop = false, onStarted, onEnded } = options;
         const gain = audio.createGain();
         gain.gain.value = level;
         gain.connect(audio.destination);
@@ -112,15 +136,28 @@ const gameSound = (() => {
         source.loop = loop;
         source.connect(gain);
         source.onended = () => {
+          const isCurrent = channel.request === request;
           if (channel.source === source) channel.source = null;
+          if (isCurrent) {
+            channel.request = null;
+            channel.onInterrupted = null;
+          }
           source.disconnect();
           gain.disconnect();
+          if (isCurrent && onEnded) onEnded({ played: true });
         };
         const now = audio.currentTime;
         source.start(now, offset);
         channel.source = source;
+        if (onStarted) onStarted(buffer.duration * 1000);
         if (duration !== undefined) source.stop(now + duration);
-      }).catch(() => {});
+      }).catch(() => {
+        if (channel.request === request) {
+          channel.request = null;
+          channel.onInterrupted = null;
+          playbackOptions?.onFailed?.();
+        }
+      });
     } catch {
       // Playback must not interrupt the game.
     }
@@ -130,7 +167,7 @@ const gameSound = (() => {
     const current = timing;
     playRecording(track, current.name, buffer => {
       const now = performance.now();
-      if (now >= current.deadline) return null;
+      if (now >= current.deadline && !current.allowTail) return null;
       if (current.onDuration) {
         const duration = buffer.duration * 1000;
         current.started = now;
@@ -138,13 +175,21 @@ const gameSound = (() => {
         current.onDuration(duration, current.deadline);
         current.onDuration = null;
       }
-      const elapsed = (now - current.started) / 1000;
-      if (!current.loop && elapsed >= buffer.duration) return null;
+      const elapsed = Math.max(0, (now - current.started) / 1000);
+      const shouldLoop = current.loop === "auto"
+        ? (current.durationSec ?? 0) > buffer.duration + 0.1
+        : Boolean(current.loop);
+      if (!shouldLoop && elapsed >= buffer.duration) return null;
+      const letTrackFinish = Boolean(current.allowTail && !shouldLoop &&
+        Math.abs(buffer.duration - (current.durationSec ?? 0)) <= 4.5);
       return {
-        loop: current.loop,
-        level: current.loop ? .40 : .76,
-        offset: current.loop ? elapsed % buffer.duration : elapsed,
-        duration: Number.isFinite(current.deadline) ? (current.deadline - now) / 1000 : undefined
+        loop: shouldLoop,
+        level: current.level ?? (shouldLoop ? .40 : .76),
+        offset: shouldLoop ? elapsed % buffer.duration : elapsed,
+        duration: letTrackFinish
+          ? undefined
+          : (Number.isFinite(current.deadline) ? Math.max(0.01, (current.deadline - now) / 1000) : undefined),
+        onEnded: () => flushTrackWaiters({ waited: true })
       };
     });
   }
@@ -177,6 +222,142 @@ const gameSound = (() => {
     if (!name) return;
     stopNotes();
     playRecording(effect, name, () => ({ level: .76 }));
+  }
+
+  function playTangTocCue(cue, { onStarted, onEnded, onInterrupted, level = .76, watchdogMs = 6000 } = {}) {
+    const name = recordings.tangtoc[cue];
+    let finished = false;
+    let watchdogId = 0;
+    const clearWatchdog = () => {
+      if (watchdogId) {
+        clearTimeout(watchdogId);
+        watchdogId = 0;
+      }
+    };
+    const finishOnce = (fn, arg) => {
+      clearWatchdog();
+      if (finished) return;
+      finished = true;
+      fn?.(arg);
+    };
+    const cancel = () => {
+      clearWatchdog();
+      finished = true;
+      if (effect.onInterrupted === interruptedHandler) stopRecording(effect);
+    };
+    const interruptedHandler = () => finishOnce(onInterrupted);
+
+    stopNotes();
+    stopRecording(effect);
+    if (!name || !audible()) {
+      queueMicrotask(() => finishOnce(onEnded, { played: false }));
+      return { cancel };
+    }
+    const request = {};
+    effect.request = request;
+    effect.onInterrupted = interruptedHandler;
+    if (watchdogMs > 0) {
+      watchdogId = setTimeout(() => {
+        if (finished || effect.request !== request) return;
+        effect.request = null;
+        effect.onInterrupted = null;
+        finishOnce(onEnded, { played: false, timedOut: true });
+      }, watchdogMs);
+    }
+    try {
+      const audio = audioContext();
+      const ready = audio.state === "running" ? Promise.resolve() : audio.resume();
+      Promise.all([loadRecording(name, audio), ready]).then(([buffer]) => {
+        if (finished || effect.request !== request) return;
+        if (!audible() || audio.state !== "running") {
+          effect.request = null;
+          effect.onInterrupted = null;
+          finishOnce(onEnded, { played: false });
+          return;
+        }
+        clearWatchdog();
+        const gain = audio.createGain();
+        gain.gain.value = level;
+        gain.connect(audio.destination);
+        const source = audio.createBufferSource();
+        source.buffer = buffer;
+        source.connect(gain);
+        source.onended = () => {
+          const isCurrent = effect.request === request;
+          if (effect.source === source) effect.source = null;
+          if (isCurrent) {
+            effect.request = null;
+            effect.onInterrupted = null;
+          }
+          source.disconnect();
+          gain.disconnect();
+          if (isCurrent) finishOnce(onEnded, { played: true });
+        };
+        effect.source = source;
+        source.start(audio.currentTime, 0);
+        onStarted?.(buffer.duration * 1000);
+      }).catch(() => {
+        if (effect.request === request) {
+          effect.request = null;
+          effect.onInterrupted = null;
+          finishOnce(onEnded, { played: false });
+        }
+      });
+    } catch {
+      effect.request = null;
+      effect.onInterrupted = null;
+      queueMicrotask(() => finishOnce(onEnded, { played: false }));
+    }
+    return { cancel };
+  }
+
+  function startTangTocTimer(totalSec, deadlineMs, elapsedSec = 0) {
+    stopNotes();
+    stopRecording(effect);
+    const name = totalSec <= 22 ? recordings.tangtoc.answer20 : recordings.tangtoc.answer30;
+    timing = {
+      name,
+      started: performance.now() - Math.max(0, elapsedSec) * 1000,
+      deadline: deadlineMs,
+      loop: "auto",
+      allowTail: true,
+      durationSec: totalSec,
+      level: .72
+    };
+    playTrack();
+  }
+
+  function waitForTrackEnd(callback, { maxWaitMs = 4500 } = {}) {
+    let done = false;
+    let timer = 0;
+    const finish = info => {
+      if (done) return;
+      done = true;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      trackEndWaiters.delete(finish);
+      callback?.(info);
+    };
+    const cancel = () => {
+      if (done) return;
+      done = true;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      trackEndWaiters.delete(finish);
+    };
+    if (!audible() || (!track.source && !track.request)) {
+      queueMicrotask(() => finish({ waited: false }));
+      return { cancel };
+    }
+    trackEndWaiters.add(finish);
+    if (maxWaitMs > 0) {
+      timer = setTimeout(() => finish({ waited: true, timedOut: true }), maxWaitMs);
+    }
+    return { cancel };
   }
 
   function schedule(notes) {
@@ -240,6 +421,7 @@ const gameSound = (() => {
       if (!enabled) silence();
       else if (timing) playTrack();
       else play("enabled");
+      document.dispatchEvent(new CustomEvent("olympia:sound", { detail: { enabled } }));
     });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) silence();
@@ -247,5 +429,18 @@ const gameSound = (() => {
     });
   }
 
-  return { play, prepare, startWarmup, startFinishIntro, startFinishAnswer, playResult, stopTrack, stop };
+  return {
+    play,
+    prepare,
+    startWarmup,
+    startFinishIntro,
+    startFinishAnswer,
+    playResult,
+    playTangTocCue,
+    startTangTocTimer,
+    waitForTrackEnd,
+    isEnabled: () => enabled,
+    stopTrack,
+    stop
+  };
 })();

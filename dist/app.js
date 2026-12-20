@@ -38,6 +38,8 @@ const clockLabels = {
 
 const modes = {
   warmup: { title: "Khởi động", icon: '<path d="m13 2-8 12h6l-1 8 9-12h-6l1-8Z" />' },
+  vcnv: { title: "Vượt chướng ngại vật", icon: '<rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 10v10M15 10v10" />' },
+  tangtoc: { title: "Tăng tốc", icon: '<circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2.5M9 2h6M12 2v3" />' },
   finish: { title: "Về đích", icon: '<path d="M5 22V3m0 1c5-5 9 5 14 0v10c-5 5-9-5-14 0" />' }
 };
 const subjectNames = {
@@ -564,6 +566,15 @@ function home() {
           ${icon("warmup")}
           <span>Khởi động<small>${warmupSeconds} giây · 10 điểm mỗi câu đúng</small></span>
         </button>
+        <button class="mode-link is-coming-soon" type="button" disabled aria-disabled="true">
+          ${icon("vcnv")}
+          <span>Vượt chướng ngại vật<small>Sắp ra mắt · Đang bổ sung đề</small></span>
+          <span class="coming-soon-pill">Sắp ra mắt</span>
+        </button>
+        <button class="mode-link" data-action="tangtoc">
+          ${icon("tangtoc")}
+          <span>Tăng tốc<small>4 câu theo trận O17–O26 · Tối đa 160 điểm</small></span>
+        </button>
         <button class="mode-link" data-action="finish">
           ${icon("finish")}
           <span>Về đích<small>3 câu · Chọn gói sau khi vào thi</small></span>
@@ -971,10 +982,11 @@ function recordResult(input, reason) {
 }
 
 function navigate(destination) {
+  if (!destination) return;
   clearTimer();
   gameSound.stop();
   state.practice = null;
-  state.view = destination === "account" ? "home" : ["home", "saved"].includes(destination) ? destination : "setup";
+  state.view = ["account", "tangtoc"].includes(destination) ? "home" : ["home", "saved"].includes(destination) ? destination : "setup";
   if (state.view === "setup") {
     state.mode = destination;
     if (destination === "finish") state.picks = [null, null, null];
@@ -987,8 +999,9 @@ function navigate(destination) {
 }
 
 function requestNavigation(destination) {
-  if (state.view in clockLabels || state.view === "practice") {
-    if (state.view !== "practice" && destination === state.mode) return;
+  if (state.view in clockLabels || state.view === "practice" || window.tangTocUI?.isPlaying?.()) {
+    if (state.view !== "practice" && !window.tangTocUI?.isPlaying?.() && destination === state.mode) return;
+    if (window.tangTocUI?.isPlaying?.() && destination === "tangtoc") return;
     state.pendingNavigation = destination;
     leaveDialog.returnValue = "";
     leaveDialog.showModal();
@@ -998,7 +1011,7 @@ function requestNavigation(destination) {
 }
 
 leaveDialog.addEventListener("close", () => {
-  if (leaveDialog.returnValue === "leave") navigate(state.pendingNavigation);
+  if (leaveDialog.returnValue === "leave" && state.pendingNavigation) navigate(state.pendingNavigation);
   else if (state.view === "play") app.querySelector("#answer").focus({ preventScroll: true });
   else if (state.view === "practice") app.querySelector("#practice-answer, [data-action='practice-next']")?.focus({ preventScroll: true });
   state.pendingNavigation = null;
@@ -1100,7 +1113,7 @@ document.addEventListener("click", event => {
       render();
     }
   }
-  if (["home", "warmup", "finish", "saved", "account"].includes(action)) requestNavigation(action);
+  if (["home", "warmup", "tangtoc", "finish", "saved", "account"].includes(action)) requestNavigation(action);
   if (action === "start" && state.view === "setup") startRound();
   if (action === "submit-answer" && state.view === "play") {
     const answer = app.querySelector("#answer");
