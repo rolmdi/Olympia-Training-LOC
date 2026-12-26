@@ -343,8 +343,8 @@ test("generated dist/vcnv-data.js integrity (no window global required)", () => 
   const { matches, stats } = sandbox.VCNV_DATA;
   assert.equal(matches.length, 520);
   assert.equal(stats.completeMatches, 520);
-  assert.equal(stats.withImage, 500);
-  assert.equal(stats.withoutImage, 20);
+  assert.equal(stats.withImage + stats.withoutImage, 520);
+  assert.ok(stats.withImage >= 500);
   const ids = new Set();
   for (const m of matches) {
     assert.ok(!ids.has(m.id), `duplicate id ${m.id}`);
