@@ -11,16 +11,19 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=15">
+  <link rel="stylesheet" href="./style.css?v=24">
   <script src="./questions.js?v=9" defer></script>
   <script src="./appeal-patches.js?v=1" defer></script>
   <script src="./chemistry.js?v=7" defer></script>
-  <script src="./sound.js?v=2" defer></script>
+  <script src="./sound.js?v=3" defer></script>
   <script src="./tang-toc-data.js?v=2" defer></script>
   <script src="./tang-toc-engine.js?v=1" defer></script>
-  <script src="./app.js?v=12" defer></script>
+  <script src="./vcnv-data.js?v=2" defer></script>
+  <script src="./vcnv-engine.js?v=4" defer></script>
+  <script src="./app.js?v=13" defer></script>
   <script src="./daily.js" defer></script>
-  <script src="./tang-toc-ui.js?v=1" defer></script>
+  <script src="./tang-toc-ui.js?v=2" defer></script>
+  <script src="./vcnv-ui.js?v=6" defer></script>
 </head>
 <body data-mode="home">
   <canvas id="bg-canvas" class="bg-canvas" aria-hidden="true"></canvas>
@@ -40,6 +43,7 @@
       </button>
       <nav class="navigation" aria-label="Phần thi">
         <button data-action="warmup" data-nav="warmup">Khởi động</button>
+        <button data-action="vcnv" data-nav="vcnv">VCNV</button>
         <button data-action="tangtoc" data-nav="tangtoc">Tăng tốc</button>
         <button data-action="finish" data-nav="finish">Về đích</button>
       </nav>
@@ -69,6 +73,7 @@
   <main id="app" class="container"></main>
   <main id="daily-panel" class="container" hidden></main>
   <main id="tangtoc-panel" class="container" hidden></main>
+  <main id="vcnv-panel" class="container" hidden></main>
   <div class="lhp-skyline" aria-hidden="true">
     <svg viewBox="0 0 1200 185" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
       <defs>

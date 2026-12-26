@@ -16,6 +16,19 @@ const gameSound = (() => {
       correct: "TangTocCorrect",
       wrong: "TangTocWrong",
       finishRound: "TangTocFinishRound"
+    },
+    vcnv: {
+      startRound: "VcnvStartRound",
+      rowsShow: "VcnvRowsShow",
+      rowChoose: "VcnvRowChoose",
+      rowQuestionShow: "VcnvRowQuestionShow",
+      answer15: "Vcnv15Seconds",
+      answerShowing: "VcnvAnswerShowing",
+      correctRow: "VcnvCorrectRow",
+      wrongRow: "VcnvWrongRow",
+      pictureReveal: "VcnvPictureReveal",
+      obstacleGrant: "VcnvObstacleGrant",
+      correctObstacle: "VcnvCorrectObstacle"
     }
   };
   // Each note is [offset, frequency, duration, gain, waveform].
@@ -224,8 +237,7 @@ const gameSound = (() => {
     playRecording(effect, name, () => ({ level: .76 }));
   }
 
-  function playTangTocCue(cue, { onStarted, onEnded, onInterrupted, level = .76, watchdogMs = 6000 } = {}) {
-    const name = recordings.tangtoc[cue];
+  function playCueByName(name, { onStarted, onEnded, onInterrupted, level = .76, watchdogMs = 6000 } = {}) {
     let finished = false;
     let watchdogId = 0;
     const clearWatchdog = () => {
@@ -309,6 +321,29 @@ const gameSound = (() => {
       queueMicrotask(() => finishOnce(onEnded, { played: false }));
     }
     return { cancel };
+  }
+
+  function playTangTocCue(cue, options) {
+    return playCueByName(recordings.tangtoc[cue], options);
+  }
+
+  function playVcnvCue(cue, options) {
+    return playCueByName(recordings.vcnv[cue], options);
+  }
+
+  function startVcnv15s(deadlineMs, elapsedSec = 0) {
+    stopNotes();
+    stopRecording(effect);
+    timing = {
+      name: recordings.vcnv.answer15,
+      started: performance.now() - Math.max(0, elapsedSec) * 1000,
+      deadline: deadlineMs,
+      loop: false,
+      allowTail: true,
+      durationSec: 15,
+      level: .74
+    };
+    playTrack();
   }
 
   function startTangTocTimer(totalSec, deadlineMs, elapsedSec = 0) {
@@ -420,7 +455,7 @@ const gameSound = (() => {
       try { localStorage.setItem(preference, enabled ? "on" : "off"); } catch { /* keep the session preference */ }
       if (!enabled) silence();
       else if (timing) playTrack();
-      else play("enabled");
+      else if (!globalThis.vcnvUI?.isAudioPlaying?.()) play("enabled");
       document.dispatchEvent(new CustomEvent("olympia:sound", { detail: { enabled } }));
     });
     document.addEventListener("visibilitychange", () => {
@@ -437,7 +472,9 @@ const gameSound = (() => {
     startFinishAnswer,
     playResult,
     playTangTocCue,
+    playVcnvCue,
     startTangTocTimer,
+    startVcnv15s,
     waitForTrackEnd,
     isEnabled: () => enabled,
     stopTrack,

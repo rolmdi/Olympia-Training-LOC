@@ -17,8 +17,12 @@ const assets = Object.fromEntries(await Promise.all([
   ["tang-toc-data.js", "text/javascript; charset=utf-8"],
   ["tang-toc-engine.js", "text/javascript; charset=utf-8"],
   ["tang-toc-ui.js", "text/javascript; charset=utf-8"],
+  ["vcnv-data.js", "text/javascript; charset=utf-8"],
+  ["vcnv-engine.js", "text/javascript; charset=utf-8"],
+  ["vcnv-ui.js", "text/javascript; charset=utf-8"],
   ...["20Seconds", "CorrectAnswer", "CorrectFinish", "FinishTurn", "MainTime", "StartTurn", "WrongAnswer", "WrongFinish",
-    "TangTocStartRound", "TangTocQuestionShowing", "TangToc20Seconds", "TangToc30Seconds", "TangTocAnswerShowing", "TangTocCorrect", "TangTocWrong", "TangTocFinishRound"]
+    "TangTocStartRound", "TangTocQuestionShowing", "TangToc20Seconds", "TangToc30Seconds", "TangTocAnswerShowing", "TangTocCorrect", "TangTocWrong", "TangTocFinishRound",
+    "VcnvStartRound", "VcnvRowChoose", "VcnvRowQuestionShow", "VcnvRowsShow", "VcnvWrongRow", "VcnvCorrectRow", "VcnvAnswerShowing", "Vcnv15Seconds", "VcnvPictureReveal", "VcnvObstacleGrant", "VcnvCorrectObstacle"]
     .map(name => [`audio/${name}.mp3`, "audio/mpeg"]),
   ["lhp-logo.png", "image/png"],
   ["sac-diep.webp", "image/webp"]

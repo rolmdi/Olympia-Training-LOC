@@ -566,10 +566,9 @@ function home() {
           ${icon("warmup")}
           <span>Khởi động<small>${warmupSeconds} giây · 10 điểm mỗi câu đúng</small></span>
         </button>
-        <button class="mode-link is-coming-soon" type="button" disabled aria-disabled="true">
+        <button class="mode-link" data-action="vcnv">
           ${icon("vcnv")}
-          <span>Vượt chướng ngại vật<small>Sắp ra mắt · Đang bổ sung đề</small></span>
-          <span class="coming-soon-pill">Sắp ra mắt</span>
+          <span>Vượt chướng ngại vật<small>1–3 CNV theo trận O17–O26 · Giải từ khóa</small></span>
         </button>
         <button class="mode-link" data-action="tangtoc">
           ${icon("tangtoc")}
@@ -986,7 +985,7 @@ function navigate(destination) {
   clearTimer();
   gameSound.stop();
   state.practice = null;
-  state.view = ["account", "tangtoc"].includes(destination) ? "home" : ["home", "saved"].includes(destination) ? destination : "setup";
+  state.view = ["account", "tangtoc", "vcnv"].includes(destination) ? "home" : ["home", "saved"].includes(destination) ? destination : "setup";
   if (state.view === "setup") {
     state.mode = destination;
     if (destination === "finish") state.picks = [null, null, null];
@@ -999,9 +998,11 @@ function navigate(destination) {
 }
 
 function requestNavigation(destination) {
-  if (state.view in clockLabels || state.view === "practice" || window.tangTocUI?.isPlaying?.()) {
-    if (state.view !== "practice" && !window.tangTocUI?.isPlaying?.() && destination === state.mode) return;
+  const otherPlaying = window.tangTocUI?.isPlaying?.() || window.vcnvUI?.isPlaying?.();
+  if (state.view in clockLabels || state.view === "practice" || otherPlaying) {
+    if (state.view !== "practice" && !otherPlaying && destination === state.mode) return;
     if (window.tangTocUI?.isPlaying?.() && destination === "tangtoc") return;
+    if (window.vcnvUI?.isPlaying?.() && destination === "vcnv") return;
     state.pendingNavigation = destination;
     leaveDialog.returnValue = "";
     leaveDialog.showModal();
@@ -1113,7 +1114,7 @@ document.addEventListener("click", event => {
       render();
     }
   }
-  if (["home", "warmup", "tangtoc", "finish", "saved", "account"].includes(action)) requestNavigation(action);
+  if (["home", "warmup", "vcnv", "tangtoc", "finish", "saved", "account"].includes(action)) requestNavigation(action);
   if (action === "start" && state.view === "setup") startRound();
   if (action === "submit-answer" && state.view === "play") {
     const answer = app.querySelector("#answer");

@@ -201,8 +201,8 @@
     if (dest === "tangtoc") {
       open();
     } else if (active) {
-      const openingDailyAccount = dest === "account" && dailyPanel && !dailyPanel.hidden;
-      close({ showLobby: !openingDailyAccount });
+      const openingOtherPanel = dest === "vcnv" || (dest === "account" && dailyPanel && !dailyPanel.hidden);
+      close({ showLobby: !openingOtherPanel });
     }
   });
 
